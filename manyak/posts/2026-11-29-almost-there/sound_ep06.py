@@ -70,13 +70,16 @@ def sweep(t, f0, f1, dur, amp):
 def splash(t, amp=0.4, seed=12):
     n = int(SR * 0.6); x = noise(n, seed); y = x - lowpass(x, 0.2)
     add(sfx, y * env_exp(n, 0.15) * amp, t)
+kak = np.zeros(N, np.float32)   # 전송 '톡'은 덕킹에서 제외(video#1 반려 4)
 def kakao(t, amp=0.22):   # 메시지 알림 '톡'
-    tone(t, 1175, 0.18, amp, 0.05); tone(t + 0.07, 1568, 0.22, amp, 0.06)
+    for tt, f, d, tau in [(t, 1175, 0.18, 0.05), (t + 0.07, 1568, 0.22, 0.06)]:
+        n = int(SR * d); x = np.arange(n) / SR
+        add(kak, (np.sin(2*np.pi*f*x) + 0.3*np.sin(4*np.pi*f*x)) * env_exp(n, tau) * amp, tt)
 
 whoosh(0.78, 0.24, 0.25, up=False, seed=11); sweep(0.8, 1600, 200, 0.2, 0.08)      # 되감기
 for b in [1.0, 1.8, 2.6, 3.6, 6.2, 7.0, 9.2, 11.0, 11.4, 13.0, 15.2]: kakao(b)
 whoosh(2.2, 0.4, 0.4, up=True, seed=21); sweep(2.2, 300, 1400, 0.35, 0.08)         # 침대째 휙
-boom(2.6, 0.45, 60, 0.45, 1.0)                                                       # 정류장 착지
+boom(2.6, 0.45, 60, 0.45, 1.0); boom(4.4, 0.4, 62, 0.4, 1.0)    # 다리 착지                                                       # 정류장 착지
 for j, sd in [(4.2, 5), (6.0, 6), (7.8, 7), (9.6, 8), (11.4, 9)]: whoosh(j - 0.15, 0.4, 0.35, up=True, seed=sd); pop(j + 0.02, 0.2, 700)
 splash(6.02, 0.35)
 sweep(13.75, 600, 2400, 0.4, 0.09); tone(13.85, 1318, 0.5, 0.08, 0.2)              # 순간이동 반짝
@@ -89,6 +92,11 @@ def gate(x, a, b, f=0.08):
     x[i0-k:i0] *= np.linspace(1, 0, k); x[i0:i1] = 0
 gate(bgm, 0.8, 1.0, 0.04)
 gate(bgm, 14.9, 15.8, 0.12)
+# 정적 구간 완전 무음 방지: 아주 작은 룸톤 + 낮은 패드(video#1 메모)
+i0, i1 = int(14.85*SR), int(15.85*SR); n = i1 - i0
+rt = lowpass(noise(n, 77), 0.05) * 0.06 + np.sin(2*np.pi*110*np.arange(n)/SR) * 0.025
+rt *= np.sin(np.linspace(0, np.pi, n)) ** 0.5
+bgm[i0:i1] += rt
 
 SEG = json.loads(sys.argv[1])
 vo = np.zeros(N, np.float32); duck = np.ones(N, np.float32)
@@ -100,7 +108,7 @@ k = int(SR * 0.06); duck = np.convolve(duck, np.ones(k) / k, mode='same').astype
 bgm *= duck
 sduck = 1 - (1 - duck) / 0.7 * 0.8   # 내레이션 구간 효과음 0.2배(약 -14dB)
 sfx *= sduck
-mix = vo * 1.0 + bgm * 0.8 + sfx * 0.6
+mix = vo * 1.0 + bgm * 0.8 + sfx * 0.6 + kak * 0.6
 mix /= np.abs(mix).max() / 0.89
 fo = int(SR * 0.5); mix[-fo:] *= np.linspace(1, 0, fo)
 wavfile.write(sys.argv[2], SR, (mix * 32767).astype(np.int16))

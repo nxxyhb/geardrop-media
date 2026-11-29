@@ -588,18 +588,31 @@ function setBus(t) {
   drawCharacter(E, M4.chain(M4.T(1.0, 0, -1.55), M4.RY(-0.85)), { shirt: '#ffb347', hair: 'bob', pants: '#2a2a33', headYaw: -0.1 - 0.5 * look, surprise: 0.8 * look, mouth: 0.6 * look, gazeX: -0.9 * look, armL: [0.12, 0], armR: [0.12, 0] });
 }
 function setBridge(t) {
-  // 아래 한강 + 다리
-  D(m.box, M4.chain(M4.T(0, -20, -10), M4.S(400, 0.1, 400)), '#ffffff', { tex: TX.river, tr: [40, 40], spec: 0.3 });
-  const u = t - 4.2;
-  const bz = -6 + u * 1.5;
-  box([0, -7, bz], [80, 0.8, 3], '#e6e8ee', { spec: 0.3 });
-  for (let i = -6; i <= 6; i++) { cyl([i * 6, -13.5, bz], 0.5, 13, '#c9ccd6'); }
-  for (let i = -5; i <= 5; i++) { D(m.sphere, M4.chain(M4.T(i * 6 + 3, -6.6, bz), M4.S(6, 3.2, 0.4)), '#4a90e2', { spec: 0.4, alpha: 1 }); }
-  // 도시 블록(멀리)
-  const R = rng(13); for (let i = 0; i < 18; i++) { const x = -40 + i * 5, hh = 4 + R() * 12; box([x, -20 + hh / 2, -40 - R() * 10], [3.5, hh, 3.5], ['#9fb2cf', '#c7b7d9', '#a9cfc2'][i % 3], { spec: 0.2 }); }
-  // 구름(지나감)
-  for (let i = 0; i < 8; i++) { const z = -2 + ((i * 3.1 + u * 9) % 22) - 11; ell([(-6 + i * 1.7) * 1.0, -1.5 + (i % 3) * 1.2, z * 0.4 - 3], [1.6, 0.6, 1.0], '#ffffff', { alpha: 0.85, em: 0.4, spec: 0 }); }
-  drawBedAt([0, 0, 0.4], t);
+  // 한강: 아래 강물 + 맞은편 둔치 + 도시 스카이라인
+  D(m.box, M4.chain(M4.T(0, -8, -10), M4.S(400, 0.1, 400)), '#ffffff', { tex: TX.river, tr: [40, 40], spec: 0.3 });
+  box([0, -7.6, -38], [300, 0.8, 8], '#8fcf7a', { spec: 0.1 });
+  const R = rng(13); const CC = ['#9fb2cf', '#c7b7d9', '#a9cfc2', '#f2c6a0', '#b8c4d6'];
+  for (let i = 0; i < 26; i++) { const x = -62 + i * 5 + R() * 2, hh = 8 + R() * 16; box([x, -7.6 + hh / 2, -46 - R() * 8], [3.6, hh, 3.6], CC[i % 5], { spec: 0.25 }); }
+  // 상판(차도) + 흰 차선 + 인도 턱
+  box([0, -0.2, 0.4], [90, 0.4, 5.2], '#7d8290', { spec: 0.15 });
+  for (let x = -40; x <= 40; x += 2.4) box([x, 0.005, 2.2], [1.2, 0.01, 0.12], '#ffffff', { em: 0.3, spec: 0 });
+  box([0, -0.55, 0.4], [90, 0.3, 5.6], '#c9ccd6', { spec: 0.2 });
+  // 난간(뒤·앞): 윗대 + 기둥
+  for (const z of [-2.1, 2.9]) {
+    box([0, 0.95, z], [90, 0.08, 0.08], '#ffffff', { spec: 0.5 }); box([0, 0.5, z], [90, 0.05, 0.05], '#ffffff', { spec: 0.5 });
+    for (let x = -14; x <= 14; x += 0.9) cyl([x, 0.48, z], 0.035, 0.95, '#ffffff', { spec: 0.5 });
+  }
+  // 아치(빨간 강철) + 행어
+  for (const cx of [-14, 0, 14]) {
+    const pts = []; for (let k = 0; k <= 16; k++) { const a = Math.PI * k / 16; pts.push([cx - 6.5 * Math.cos(a), 3.7 * Math.sin(a), -2.6]); }
+    for (let k = 0; k < 16; k++) limb(pts[k], pts[k + 1], 0.32, '#e8505b');
+    for (let k = 2; k <= 14; k += 2) { const p = pts[k]; limb([p[0], 0, -2.6], p, 0.07, '#f4f4f4'); }
+  }
+  // 교각
+  for (const x of [-30, -10, 10, 30]) box([x, -4.4, 0.4], [1.4, 7.6, 2.0], '#c9ccd6', { spec: 0.2 });
+  // 하늘에서 침대째 착지(4.2~4.4)
+  const d = smooth(4.2, 4.4, t); drawBedAt([0, (1 - d) * 3.2, 0.4], t);
+  shadow([0, 0, 0.2], 0.9 + 0.4 * d, 0.25 * d);
 }
 function setSea(t) {
   const bob = Math.sin(t * 3) * 0.06;
@@ -648,7 +661,7 @@ function setIce(t) {
   D(m.box, M4.chain(M4.T(0, -0.05, 0), M4.S(400, 0.1, 400)), '#ffffff', { tex: TX.ice, tr: [40, 40], spec: 0.6 });
   const R = rng(5); for (let i = 0; i < 8; i++) { const x = -18 + i * 5 + R() * 2; D(m.mountain, M4.chain(M4.T(x, 2.5, -20 - R() * 10), M4.S(6 + R() * 4, 5 + R() * 5, 6)), '#dfeef8', { spec: 0.5 }); }
   // 펭귄 3마리
-  const P3 = [[-1.0, 0.55, 0], [1.0, 0.45, 0], [0.45, -0.95, 0]]; // x, z, yaw toward hero
+  const P3 = [[-1.0, 0.55, 0], [2.0, 0.25, 0], [0.55, -1.05, 0]]; // x, z, yaw toward hero
   P3.forEach(([x, z, yaw], i) => {
     const hop = Math.abs(Math.sin(t * 4 + i * 1.7)) * 0.05;
     const B = M4.chain(M4.T(x, hop, z), M4.RY(Math.atan2(-x, -z) + 0)); // 주인공 쪽 보기
@@ -695,7 +708,7 @@ function setCafeIn(t) {
   // 둥근 테이블 + 빈 의자 2개
   cyl([0.2, 0.76, -1.3], 0.5, 0.05, '#ffffff', { spec: 0.6 }); cyl([0.2, 0.38, -1.3], 0.05, 0.76, '#555');
   sph([0.15, 0.86, -1.3], 0.0001, '#fff');
-  for (const s of [-1, 1]) { const x = 0.2 + 1.05 * s; box([x, 0.46, -1.3], [0.5, 0.07, 0.5], '#d0384f'); box([x + 0.24 * s, 0.82, -1.3], [0.06, 0.72, 0.5], '#d0384f'); for (const dx of [-0.2, 0.2]) for (const dz of [-0.2, 0.2]) cyl([x + dx, 0.22, -1.3 + dz], 0.025, 0.44, '#444'); }
+  for (const s of [-1, 1]) { const x = 0.2 + 1.05 * s; box([x, 0.46, -1.3], [0.5, 0.07, 0.5], '#d0384f'); box([x, 0.86, -1.56], [0.5, 0.72, 0.06], '#d0384f'); for (const dx of [-0.2, 0.2]) for (const dz of [-0.2, 0.2]) cyl([x + dx, 0.22, -1.3 + dz], 0.025, 0.44, '#444'); }
   // 커피잔(친구 자리 비어 있음)
   cyl([0.0, 0.84, -1.25], 0.07, 0.12, '#ffffff', { spec: 0.6 });
   // 펜던트 조명
@@ -709,13 +722,13 @@ function heroBase(t, sc) {
   switch (sc) {
     case 'bed': { const b = bedPos(t); return { p: [b[0], b[1] + 0.58 - 0.4, b[2] - 0.35], sit: 1, lean: -0.32 }; }
     case 'bus': { const d = smooth(2.45, 2.6, t); return { p: [0, (1 - d) * 3.2 + 0.58 - 0.4, 0.05], sit: 1, lean: 0 }; }
-    case 'bridge': { return { p: [0, 0.58 - 0.4, 0.05], sit: 1, lean: 0 }; }
+    case 'bridge': { const d = smooth(4.2, 4.4, t); return { p: [0, (1 - d) * 3.2 + 0.58 - 0.4, 0.05], sit: 1, lean: 0 }; }
     case 'sea': { const bob = Math.sin(t * 3) * 0.06; return { p: [0, bob + 0.5 - 0.4, 0.4], sit: 1, lean: 0 }; }
     case 'desert': { const sway = Math.sin(t * 2.4) * 0.03; return { p: [0, sway + 2.1 - 0.4, -0.1], sit: 1, lean: 0 }; }
     case 'ice': { const cr = smooth(10.55, 10.8, t) * (1 - smooth(11.0, 11.3, t) * 0); return { p: [0, -0.16 * cr, 0], sit: 0, lean: 0, crouch: cr }; }
     case 'moon': { return { p: [0, 0.35 + Math.sin(t * 2) * 0.1, 0], sit: 0, lean: 0, float: 1 }; }
     case 'cafeOut': { const walk = smooth(14.6, 15.2, t); return { p: [-0.1 * walk, 0, 0.6 - 0.9 * walk], sit: 0, lean: 0, yaw: -2.6 * smooth(14.55, 14.8, t) * 0 }; }
-    case 'cafeIn': { if (t >= ENDT) { const s = smooth(17.8, 18.1, t); return { p: [lerp(0.4, 1.25, s), lerp(0, 0.46 - 0.4, s), lerp(-0.2, -1.3, s)], sit: s, lean: 0, yaw: lerp(0, -0.25, s) }; } return { p: [0.3, 0, 0.0], sit: 0, lean: 0 }; }
+    case 'cafeIn': { if (t >= ENDT) { const s = smooth(17.8, 18.1, t); return { p: [lerp(0.4, 1.25, s), lerp(0, 0.04, s), lerp(-0.2, -1.22, s)], sit: s, lean: 0, yaw: lerp(0, -0.25, s) }; } return { p: [0.3, 0, 0.0], sit: 0, lean: 0 }; }
   }
   return { p: [0, 0, 0], sit: 0, lean: 0 };
 }
@@ -830,7 +843,7 @@ function drawMinji(t) {
   // 오른손: 편 손바닥(손가락 없음) 머리 옆 위로 흔들기
   const w = Math.sin(t * 11) * 0.16;
   const hr = BW(0.6 + w, 1.84, 0.12); arm2(SH(1), hr, [1, -0.2, 0], '#b48cff');
-  D(m.sphere, M4.mul(basis(hr, [w * 1.5, 1, 0], [0, 0, 1], 1), M4.S(0.13, 0.17, 0.06)), SKIN, { spec: 0.3 });
+  D(m.sphere, M4.mul(basis(hr, [w * 1.5, 1, 0], [0, 0, 1], 1), M4.S(0.18, 0.17, 0.05)), SKIN, { spec: 0.3 });
   shadow([0, 0, 0], 0.45, 0.2);
 }
 
@@ -854,7 +867,7 @@ const SHOTS = [
   { t0: 1.0, snap: true, target: (t) => frame(BEDH, 6.6 - 0.25 * (t - 1.0), 42, 390, 0.4, 0.9) },
   { t0: 2.2, w: 9, target: (t) => { const b = bedPos(t); return frame(v3.add(BEDH, b), 6.3 + 3 * (t - 2.2), 46, 420, 0.4, 0.9); } },
   { t0: 2.45, snap: true, target: (t) => blendCam(frame([0, 1.66, 0.05], 6.6, 46, 405, 0.3, 0.3), frame([0, 1.66, 0.05], 5.2 - 0.2 * (t - 2.45), 46, YC, 0.3, 0.3), smooth(2.9, 3.25, t)) },
-  { t0: 4.2, w: 5, target: (t) => frame([0, 1.66, 0.05], 5.4 + 0.4 * Math.sin((t - 4.2) * 2), 46, YC, -0.9 + 0.6 * (t - 4.2), 1.5) },
+  { t0: 4.2, snap: true, target: (t) => frame(headOf(t, 'bridge'), 6.6 - 0.4 * (t - 4.2), 46, YC, -0.6 + 0.3 * (t - 4.2), 0.6) },
   { t0: 6.0, snap: true, target: (t) => frame(headOf(6.0, 'sea'), 5.6 - 0.3 * (t - 6.0), 46, YC, 0.3, 0.6) },
   { t0: 7.8, snap: true, target: (t) => frame([0, 1.7 + 1.48, -0.1], 5.5 - 0.25 * (t - 7.8), 42, YC, 0.5, 0.2) },
   { t0: 9.6, snap: true, target: (t) => frame([0, 1.48 - 0.16 * smooth(10.55, 10.8, t), 0], 5.4 - 0.2 * (t - 9.6), 46, YC, 0.2, 0.6) },
@@ -866,7 +879,7 @@ const SHOTS = [
 ];
 function shakeAt(t) {
   let s = 0;
-  for (const [a, amp] of [[2.2, 0.05], [2.6, 0.07], [4.2, 0.04], [6.0, 0.06], [7.8, 0.04], [9.6, 0.05], [11.4, 0.04], [13.8, 0.06], [T_REV, 0.05], [17.85, 0.03]]) { const d = t - a; if (d >= 0 && d < 0.35) s = Math.max(s, amp * (1 - d / 0.35)); }
+  for (const [a, amp] of [[2.2, 0.05], [2.6, 0.07], [4.4, 0.06], [6.0, 0.06], [7.8, 0.04], [9.6, 0.05], [11.4, 0.04], [13.8, 0.06], [T_REV, 0.05], [17.85, 0.03]]) { const d = t - a; if (d >= 0 && d < 0.35) s = Math.max(s, amp * (1 - d / 0.35)); }
   if (t < 0.8) s = Math.max(s, 0.012);
   if (t >= 9.6 && t < 10.6) s = Math.max(s, 0.006);
   return s ? [Math.sin(t * 71) * s, Math.cos(t * 53) * s, 0] : null;
@@ -918,7 +931,8 @@ const BUBS = [
   [15.2, T_REV, 'fr', 'ㅇㅋ 나도 거의 다 왔어'],
 ];
 const SUBS = [
-  [1.0, 2.5, "약속 2분 전, 침대에서 '거의 다 왔어'"], // 0~1.0초는 콜드 오픈(글자 최소)
+  [0.0, 0.8, '약속 2분 전,'], // 콜드 오픈: 내레이션과 함께 0.0초부터
+  [0.8, 2.5, "약속 2분 전, 침대에서 '거의 다 왔어'"],
   [2.6, 5.45, '보낼 때마다 몸이 휙 더 멀리 날아가'],
   [7.15, 9.55, '바다 찍고 사막까지 날아갔어'],
   [13.2, 15.6, "'이제 일어남' 했더니 바로 카페 앞!"],
@@ -977,7 +991,8 @@ function hud(t) {
   $('title').style.transform = `scale(${(0.8 + 0.2 * easeOutBack((t - 0.8) / 0.3)).toFixed(3)})`;
   $('badgeRow').style.opacity = (t >= 0.8 && t < ENDT ? 1 : 0);
   // 지도(15.8초부터 숨김)
-  $('mapRow').style.opacity = t < T_REV ? 1 : 0; $('mapRow').style.top = lerp(150, 222, ti).toFixed(1) + 'px'; if (t < T_REV) drawMap(t);
+  const mo = t >= T_REV ? 0 : ((t >= 0.8 && t < 1.0) || (t >= 4.15 && t < 4.45) ? 0 : (1 - smooth(2.05, 2.15, t) * (1 - smooth(2.7, 2.85, t))));
+  $('mapRow').style.opacity = mo.toFixed(3); $('mapRow').style.top = (t < 0.8 ? 150 : (t < 3.0 ? 238 : lerp(238, 150, smooth(3.0, 3.3, t)))).toFixed(1) + 'px'; if (t < T_REV) drawMap(t);
   // 팝
   const P = $('pop');
   if (t >= T_REV && t < ENDT) { const u = (t - T_REV) / (ENDT - T_REV); fitText(P, 44, 300, 22); P.style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u * 5))).toFixed(3)})`; $('popRow').style.opacity = u > 0.92 ? (1 - (u - 0.92) / 0.08).toFixed(3) : 1; }
