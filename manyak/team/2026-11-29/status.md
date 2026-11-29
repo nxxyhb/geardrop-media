@@ -6,3 +6,4 @@ BRIEF_DONE
 SUBMIT concept #1 manyak/team/2026-11-29/concept.md
 REJECTED concept #1: 달 위 민지 반전이 인서트에 잘려 1.0초, 대본 5문장째·캡션이 반전 스포
 SUBMIT concept #2 manyak/team/2026-11-29/concept.md
+REJECTED concept #2: 대본 1문장(≈2.8초)이 2문장(2.4초)과 겹침 — 2문장 3.0초로. #1 반려 반영·캡션·공유·폭 통과
