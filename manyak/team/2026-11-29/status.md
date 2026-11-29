@@ -19,3 +19,4 @@ REJECTED video #2: [겹침] 2.33~2.50초 첫 사건 얼굴이 제목 2줄 뒤로
 SUBMIT video #3 manyak/posts/2026-11-29-almost-there/reel.mp4
 APPROVED video #3: [승인·메모] #2 반려(2.33~2.50초 얼굴×제목) 해결, 자동측정 통과
 READY manyak/posts/2026-11-29-almost-there/reel.mp4
+SUBMIT post #1 manyak/team/2026-11-29/post.md
