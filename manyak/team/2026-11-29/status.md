@@ -11,3 +11,4 @@ SUBMIT concept #3 manyak/team/2026-11-29/concept.md
 REJECTED concept #3: 대본 1문장 끝(≈2.35~2.55초)과 2문장 2.4초 시작 간격 0 이하 + 남극·달 점프 앞 전송 누락
 SUBMIT concept #4 manyak/team/2026-11-29/concept.md
 APPROVED concept #4: [승인·메모] #3 반려 반영 확인, 1→2문장 간격은 영상 단계 실측 조정
+CONCEPT_DONE
