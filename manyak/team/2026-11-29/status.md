@@ -14,3 +14,4 @@ APPROVED concept #4: [승인·메모] #3 반려 반영 확인, 1→2문장 간�
 CONCEPT_DONE
 SUBMIT video #1 manyak/posts/2026-11-29-almost-there/reel.mp4
 REJECTED video #1: [겹침][소리] 2.3초 첫 사건 얼굴이 지도 카드에 가려짐, 다리 안 읽힘, 첫 문장 자막 1초 늦음, 1.8·3.6·9.2초 전송음 묻힘
+SUBMIT video #2 manyak/posts/2026-11-29-almost-there/reel.mp4
