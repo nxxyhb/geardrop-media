@@ -12,3 +12,4 @@ REJECTED concept #3: 대본 1문장 끝(≈2.35~2.55초)과 2문장 2.4초 시�
 SUBMIT concept #4 manyak/team/2026-11-29/concept.md
 APPROVED concept #4: [승인·메모] #3 반려 반영 확인, 1→2문장 간격은 영상 단계 실측 조정
 CONCEPT_DONE
+SUBMIT video #1 manyak/posts/2026-11-29-almost-there/reel.mp4
