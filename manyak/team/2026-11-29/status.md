@@ -4,3 +4,5 @@ SUBMIT brief #2 manyak/team/2026-11-29/brief.md
 APPROVED brief #2: 게시일 11-30(월) 19:00 정정·파생 날짜 맞음, 숫자 5편 Metricool 일치
 BRIEF_DONE
 SUBMIT concept #1 manyak/team/2026-11-29/concept.md
+REJECTED concept #1: 달 위 민지 반전이 인서트에 잘려 1.0초, 대본 5문장째·캡션이 반전 스포
+SUBMIT concept #2 manyak/team/2026-11-29/concept.md
