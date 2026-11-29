@@ -20,3 +20,4 @@ SUBMIT video #3 manyak/posts/2026-11-29-almost-there/reel.mp4
 APPROVED video #3: [승인·메모] #2 반려(2.33~2.50초 얼굴×제목) 해결, 자동측정 통과
 READY manyak/posts/2026-11-29-almost-there/reel.mp4
 SUBMIT post #1 manyak/team/2026-11-29/post.md
+APPROVED post #1: [승인] EP06 캡션·공유 요청=concept 친구 유형, 11-30(월) 19:00 중복 없음, video#3 승인본
