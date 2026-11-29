@@ -17,3 +17,5 @@ REJECTED video #1: [겹침][소리] 2.3초 첫 사건 얼굴이 지도 카드에
 SUBMIT video #2 manyak/posts/2026-11-29-almost-there/reel.mp4
 REJECTED video #2: [겹침] 2.33~2.50초 첫 사건 얼굴이 제목 2줄 뒤로 지나가 가려짐 — #1 반려 4건 해결, 소리·자동측정 통과
 SUBMIT video #3 manyak/posts/2026-11-29-almost-there/reel.mp4
+APPROVED video #3: [승인·메모] #2 반려(2.33~2.50초 얼굴×제목) 해결, 자동측정 통과
+READY manyak/posts/2026-11-29-almost-there/reel.mp4
