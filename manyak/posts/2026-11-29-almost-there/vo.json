@@ -1,0 +1,41 @@
+{
+ "voice": "Minho 537a82ae (cartesia sonic-3.5)",
+ "speed": "1.2/1.18/1.18/1.18/1.15, s1 atempo 1.24, s2 atempo 1.1",
+ "segments": [
+  {
+   "file": "vo/s1.wav",
+   "text": "약속 2분 전, 침대에서 '거의 다 왔어'.",
+   "start": 0.0,
+   "end": 2.445,
+   "dur": 2.445
+  },
+  {
+   "file": "vo/s2.wav",
+   "text": "보낼 때마다 몸이 휙 더 멀리 날아가.",
+   "start": 2.6,
+   "end": 5.403,
+   "dur": 2.803
+  },
+  {
+   "file": "vo/s3.wav",
+   "text": "바다 찍고 사막까지 날아갔어.",
+   "start": 7.15,
+   "end": 9.511,
+   "dur": 2.361
+  },
+  {
+   "file": "vo/s4.wav",
+   "text": "'이제 일어남' 했더니 바로 카페 앞!",
+   "start": 13.2,
+   "end": 15.568,
+   "dur": 2.368
+  },
+  {
+   "file": "vo/s5.wav",
+   "text": "…아까 거기잖아?",
+   "start": 16.0,
+   "end": 16.778,
+   "dur": 0.778
+  }
+ ]
+}
