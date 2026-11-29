@@ -25,4 +25,4 @@
 | brief | 2회 | 반려 1 → 승인 |
 | concept | 4회 | 반려 3 → 승인 |
 | video | 3회 | 반려 2 → 승인 |
-| post | 1회 | 심사 중 |
+| post | 1회 | 승인 · Metricool 예약 완료 |
