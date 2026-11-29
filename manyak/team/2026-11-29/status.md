@@ -8,3 +8,5 @@ REJECTED concept #1: 달 위 민지 반전이 인서트에 잘려 1.0초, 대본
 SUBMIT concept #2 manyak/team/2026-11-29/concept.md
 REJECTED concept #2: 대본 1문장(≈2.8초)이 2문장(2.4초)과 겹침 — 2문장 3.0초로. #1 반려 반영·캡션·공유·폭 통과
 SUBMIT concept #3 manyak/team/2026-11-29/concept.md
+REJECTED concept #3: 대본 1문장 끝(≈2.35~2.55초)과 2문장 2.4초 시작 간격 0 이하 + 남극·달 점프 앞 전송 누락
+SUBMIT concept #4 manyak/team/2026-11-29/concept.md
