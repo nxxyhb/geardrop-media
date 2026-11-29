@@ -986,10 +986,10 @@ function hud(t) {
   $('sub').innerHTML = s ? s[2] : ''; if (s) fitText($('sub'), 29, 336, 20);
   $('subRow').style.opacity = s ? 1 : 0;
   // 배지·제목
-  const ti = t >= 0.8 && t < 3.0 ? smooth(0.8, 0.95, t) * (1 - smooth(2.85, 3.0, t)) : 0;
+  const ti = t >= 0.8 && t < 3.0 ? smooth(0.8, 0.95, t) * (1 - smooth(2.85, 3.0, t)) * (1 - smooth(2.12, 2.22, t) * (1 - smooth(2.62, 2.72, t))) : 0;
   $('titleRow').style.opacity = ti.toFixed(3);
   $('title').style.transform = `scale(${(0.8 + 0.2 * easeOutBack((t - 0.8) / 0.3)).toFixed(3)})`;
-  $('badgeRow').style.opacity = (t >= 0.8 && t < ENDT ? 1 : 0);
+  $('badgeRow').style.opacity = (t >= 0.8 && t < ENDT ? (1 - smooth(2.12, 2.22, t) * (1 - smooth(2.62, 2.72, t))) : 0).toFixed(3);
   // 지도(15.8초부터 숨김)
   const mo = t >= T_REV ? 0 : ((t >= 0.8 && t < 1.0) || (t >= 4.15 && t < 4.45) ? 0 : (1 - smooth(2.05, 2.15, t) * (1 - smooth(2.7, 2.85, t))));
   $('mapRow').style.opacity = mo.toFixed(3); $('mapRow').style.top = (t < 0.8 ? 150 : (t < 3.0 ? 238 : lerp(238, 150, smooth(3.0, 3.3, t)))).toFixed(1) + 'px'; if (t < T_REV) drawMap(t);
