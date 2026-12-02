@@ -12,3 +12,4 @@ SUBMIT video #1 manyak/posts/2026-12-02-dog-walk/reel.mp4
 APPROVED video #1: [통과] 측정·정렬·0초 결말 숨김·엔딩 요일(월요일) 전부 PASS (qa/video-1.md)
 READY manyak/posts/2026-12-02-dog-walk/reel.mp4
 SUBMIT post #1 manyak/team/2026-12-02/post.md
+APPROVED post #1: [통과] 캡션·공유 대상·EP07·READY 영상·목 19:00 예약·중복 없음 전부 PASS (qa/post-1.md)
