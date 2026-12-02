@@ -3,3 +3,4 @@ APPROVED brief #1: [통과] Metricool 7일 숫자 4지표×6편 전부 일치, �
 BRIEF_DONE
 SUBMIT concept #1 manyak/team/2026-12-02/concept.md
 REJECTED concept #1: [타이밍] 컷 간격 1.0초 미달+[반전] 13초 예측 가능·보상 반복+[불쾌한표현] 입에 간식·토닥+[숫자오류] 폭 계산 2건 (qa/concept-1.md)
+SUBMIT concept #2 manyak/team/2026-12-02/concept.md
