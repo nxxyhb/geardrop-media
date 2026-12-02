@@ -6,3 +6,5 @@ REJECTED concept #1: [타이밍] 컷 간격 1.0초 미달+[반전] 13초 예측 
 SUBMIT concept #2 manyak/team/2026-12-02/concept.md
 REJECTED concept #2: [정렬] 제목·하트 게이지 y 위치가 위 안전 구간(y230) 밖 — 그 외 초점 PASS (qa/concept-2.md)
 SUBMIT concept #3 manyak/team/2026-12-02/concept.md
+APPROVED concept #3: [통과] 제목 y250~390·게이지 y250~330 안전 구간 안, 폭·타이밍·대본 72자·캡션·반전 숨김 전부 PASS
+CONCEPT_DONE
