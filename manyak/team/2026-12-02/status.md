@@ -8,3 +8,4 @@ REJECTED concept #2: [정렬] 제목·하트 게이지 y 위치가 위 안전 �
 SUBMIT concept #3 manyak/team/2026-12-02/concept.md
 APPROVED concept #3: [통과] 제목 y250~390·게이지 y250~330 안전 구간 안, 폭·타이밍·대본 72자·캡션·반전 숨김 전부 PASS
 CONCEPT_DONE
+SUBMIT video #1 manyak/posts/2026-12-02-dog-walk/reel.mp4
