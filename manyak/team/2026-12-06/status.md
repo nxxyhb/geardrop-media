@@ -12,3 +12,4 @@ APPROVED concept #4: [승인·메모] 치명적 문제 없음. 반전 구도·�
 CONCEPT_DONE
 SUBMIT video #1 manyak/posts/2026-12-06-home-comes/reel.mp4
 APPROVED video #1: [승인] 자동 측정 통과(19.77초·글자 중앙/여백 위반 0·-1.0dB), 0초 결말 숨김·2.0초 첫 사건·엔딩 목요일 정확, 퇴장·팀장 구도 메모 반영
+READY manyak/posts/2026-12-06-home-comes/reel.mp4
