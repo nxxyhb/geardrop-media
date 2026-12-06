@@ -288,7 +288,7 @@
 
   // ---------- character (series standard) ----------
   // o: {sit 0..1 (legs forward, put base at seat height - 0.46),
-  //     shirt, hair:'bob'|'short', hairColor, pants, surprise 0..1, mouth 0..1, eyeDots 0..1, headYaw, headPitch, bodyYaw, blink 0..1, hood, vest, armL, armR (angles), talk}
+  //     legSpread (rad, 대자 눕기), shirt, hair:'bob'|'short', hairColor, pants, surprise 0..1, mouth 0..1, eyeDots 0..1, headYaw, headPitch, bodyYaw, blink 0..1, hood, vest, armL, armR (angles), talk}
   function drawCharacter(E, base, o) {
     const { M4 } = E; const m = E.meshes; const D = (mesh, mat, c, op) => E.draw(mesh, mat, c, op);
     const skin = '#f3cdb8', pants = o.pants || '#26262e';
@@ -297,7 +297,7 @@
     // legs + shoes
     for (const s of [-1, 1]) {
       const lk = (o.legSwing || 0) * s - (o.sit || 0) * Math.PI / 2;
-      const L = M4.chain(B, M4.T(0.12 * s, 0.46, 0), M4.RX(lk));
+      const L = M4.chain(B, M4.T(0.12 * s, 0.46, 0), M4.RZ((o.legSpread || 0) * s), M4.RX(lk));
       D(m.cyl, M4.chain(L, M4.T(0, -0.22, 0), M4.S(0.17, 0.46, 0.17)), pants, sp);
       D(m.sphere, M4.chain(L, M4.T(0, -0.44, 0.05), M4.S(0.2, 0.12, 0.28)), '#3a3a44', sp);
     }
