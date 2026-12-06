@@ -7,3 +7,4 @@ SUBMIT concept #2 manyak/team/2026-12-06/concept.md
 REJECTED concept #2: [타이밍][장면][불쾌한표현] 초점3 반려: 동료 3명 퇴장이 13.8~14.6의 0.8초에 몰려 안 읽히고 '이제 다들 가겠지'가 이미 나간 뒤까지 들림 + 엔딩에서 팀장이 직원 침대에 눕는 구도. 초점1·2·4·5 통과
 SUBMIT concept #3 manyak/team/2026-12-06/concept.md
 REJECTED concept #3: [장면][타이밍][불쾌한표현] 초점3 반려(13.8초 이후만): 반전에서 대자로 누운 직원 발치에 안대·담요 차림 중년 남성이 서 있어 '침실 침입/아빠'로 읽힐 위험, 눕기(15.4~16.4)와 팀장 등장→팝(0.4초)이 빠듯해 안 읽힘. 초점1·2·4·5 통과
+SUBMIT concept #4 manyak/team/2026-12-06/concept.md
