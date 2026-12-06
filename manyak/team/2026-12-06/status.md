@@ -10,3 +10,4 @@ REJECTED concept #3: [장면][타이밍][불쾌한표현] 초점3 반려(13.8초
 SUBMIT concept #4 manyak/team/2026-12-06/concept.md
 APPROVED concept #4: [승인·메모] 치명적 문제 없음. 반전 구도·눕기·팝 수정 반영, 길이·대본·배치·스포 통과. 퇴장 장면·엔딩 팀장 시선은 제작 메모로 처리 (qa/concept-4.md)
 CONCEPT_DONE
+SUBMIT video #1 manyak/posts/2026-12-06-home-comes/reel.mp4
