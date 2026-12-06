@@ -8,3 +8,4 @@ REJECTED concept #2: [타이밍][장면][불쾌한표현] 초점3 반려: 동료
 SUBMIT concept #3 manyak/team/2026-12-06/concept.md
 REJECTED concept #3: [장면][타이밍][불쾌한표현] 초점3 반려(13.8초 이후만): 반전에서 대자로 누운 직원 발치에 안대·담요 차림 중년 남성이 서 있어 '침실 침입/아빠'로 읽힐 위험, 눕기(15.4~16.4)와 팀장 등장→팝(0.4초)이 빠듯해 안 읽힘. 초점1·2·4·5 통과
 SUBMIT concept #4 manyak/team/2026-12-06/concept.md
+APPROVED concept #4: [승인·메모] 치명적 문제 없음. 반전 구도·눕기·팝 수정 반영, 길이·대본·배치·스포 통과. 퇴장 장면·엔딩 팀장 시선은 제작 메모로 처리 (qa/concept-4.md)
