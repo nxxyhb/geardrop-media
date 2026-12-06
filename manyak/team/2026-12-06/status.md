@@ -14,3 +14,5 @@ SUBMIT video #1 manyak/posts/2026-12-06-home-comes/reel.mp4
 APPROVED video #1: [승인] 자동 측정 통과(19.77초·글자 중앙/여백 위반 0·-1.0dB), 0초 결말 숨김·2.0초 첫 사건·엔딩 목요일 정확, 퇴장·팀장 구도 메모 반영
 READY manyak/posts/2026-12-06-home-comes/reel.mp4
 SUBMIT post #1 manyak/team/2026-12-06/post.md
+APPROVED post #1: [승인] 캡션·공유·EP08·READY 영상·월 19:00 예약·중복 없음 전부 PASS
+SCHEDULED https://app.metricool.com/planner/calendar?blogId=8061293&openWithPostUuid=-6349063692454049765
