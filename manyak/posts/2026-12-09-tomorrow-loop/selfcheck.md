@@ -39,3 +39,9 @@
 
 ## 파일
 - reel.mp4 · scene.html(단일 파일) · scene.src.html · render.js · hudcheck.js · facecheck.js · probe.js · camtest.js · sheet.sh · sound_ep09.py · audio.wav · vo.json · vo/s1~s5.wav · concept.md(사본)
+
+## video #2 수정 (검수 video #1 반려 반영)
+- [정렬·필수] 콜드 오픈(0.0~0.8, 되감기 ~1.0) 카메라 시선 look x −1.9 → −1.4: 주인공 머리 중심 CSS x 372 → 약 300(1080 기준 744 → 약 600, 왼쪽 약 144px 이동). 0.0·0.3·0.6·0.75·1.0·1.4초 정지 프레임을 crop=880:1920:100:0 으로 직접 확인 — 머리·양팔 온전, 오른팔 끝 ~ 크롭 오른쪽 경계 여백 약 100px 이상(1080 기준). 옷장·쏟아지는 문제집은 왼쪽에 그대로 보임
+- [메모] 엔딩 카드 #endRow top 150 → 120(30px 위): 달력 '12월' 줄이 카드 아래로 드러남(18.6·19.5초 확인)
+- 재점검: hudcheck 80프레임 실패 0(중심 편차 0, left ≥119.3, right ≤420.7, top ≥118) · facecheck 200프레임 겹침 0 · ffprobe 19.90초 1080×1920 30fps h264+aac · max −1.0 dB
+- Gemini 섞어쓰기: 해당 없음(12-02 EP07 한 편만)
