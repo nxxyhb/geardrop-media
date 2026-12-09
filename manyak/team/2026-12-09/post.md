@@ -4,7 +4,7 @@
 - 영상: manyak/posts/2026-12-09-tomorrow-loop/reel.mp4
 - 공개 URL: https://raw.githubusercontent.com/nxxyhb/geardrop-media/main/manyak/posts/2026-12-09-tomorrow-loop/reel.mp4
 - 예약: 2026-12-10(목) 19:00 KST (Instagram Reel, AI 생성 표시)
-- 검수 제출 횟수: 브리프 1회 · 기획 2회 · 영상 2회 · 게시계획 1회(제출 중)
+- 검수 제출 횟수: 브리프 1회 · 기획 2회 · 영상 2회 · 게시계획 1회(승인)
 - EP 번호: LOG.md EP08 다음 EP09 (LOG에 EP01 행 있음)
 
 ## 최종 캡션
