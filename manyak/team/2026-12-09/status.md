@@ -6,3 +6,4 @@ REJECTED concept #1: [콜드오픈스포][루프규칙][타이밍] 초점1·3·5
 SUBMIT concept #2 manyak/team/2026-12-09/concept.md
 APPROVED concept #2: [승인] #1 지적(0초=엔딩 그림, 루프 규칙·방아쇠, 말풍선·자막 겹침) 해소, 초점 1·3·5 및 변경 대본·캡션 통과 (qa/concept-2.md)
 CONCEPT_DONE
+SUBMIT video #1 manyak/posts/2026-12-09-tomorrow-loop/reel.mp4
