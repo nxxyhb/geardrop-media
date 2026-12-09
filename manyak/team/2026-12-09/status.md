@@ -11,3 +11,4 @@ REJECTED video #1: [정렬] 초점2 반려: 0.0~1.7초 콜드 오픈에서 주�
 SUBMIT video #2 manyak/posts/2026-12-09-tomorrow-loop/reel.mp4
 APPROVED video #2: [승인] #1 지적(콜드 오픈 인물 크롭 경계·오른팔 잘림) 해소: 0~1.7초 머리·양팔 크롭 안 여백 충분, 엔딩 카드 30px 위
 READY manyak/posts/2026-12-09-tomorrow-loop/reel.mp4
+SUBMIT post #1 manyak/team/2026-12-09/post.md
