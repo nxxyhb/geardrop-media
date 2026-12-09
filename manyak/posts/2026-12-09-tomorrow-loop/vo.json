@@ -1,0 +1,41 @@
+{
+ "voice": "537a82ae (cartesia sonic-3.5)",
+ "speed": "s1 1.5+atempo1.15 / s2 1.4+atempo1.15 / s3 1.35 / s4 1.18 / s5 1.18+atempo1.2",
+ "segments": [
+  {
+   "file": "vo/s1.wav",
+   "text": "또 터졌어, 이 문제집들!",
+   "start": 0.0,
+   "end": 1.63,
+   "dur": 1.63
+  },
+  {
+   "file": "vo/s2.wav",
+   "text": "눈 뜨니까 또 오늘이고, 푼 건 싹 지워졌어.",
+   "start": 3.05,
+   "end": 5.869,
+   "dur": 2.819
+  },
+  {
+   "file": "vo/s3.wav",
+   "text": "아니, 미룬 것만 남아서 자꾸만 쌓이잖아!",
+   "start": 7.15,
+   "end": 9.971,
+   "dur": 2.821
+  },
+  {
+   "file": "vo/s4.wav",
+   "text": "이러다 우리 집 터지겠다, 오늘 안에 다 풀자!",
+   "start": 10.2,
+   "end": 13.062,
+   "dur": 2.862
+  },
+  {
+   "file": "vo/s5.wav",
+   "text": "풀수록 달력도 조금씩 넘어가!",
+   "start": 13.3,
+   "end": 15.477,
+   "dur": 2.177
+  }
+ ]
+}

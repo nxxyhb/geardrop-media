@@ -312,7 +312,7 @@
     if (o.hood) {
       D(m.sphere, M4.chain(B, M4.T(0, 1.1, -0.16), M4.S(0.5, 0.22, 0.3)), shirt, sp);
       // pocket
-      D(m.sphere, M4.chain(B, M4.T(0, 0.66, 0.235), M4.S(0.34, 0.16, 0.08)), '#ef5a72', sp);
+      D(m.sphere, M4.chain(B, M4.T(0, 0.66, 0.235), M4.S(0.34, 0.16, 0.08)), o.pocket || '#ef5a72', sp);
     }
     // arms (o.noArms: 장면에서 limb로 직접 그림 — 손바닥 누르기·무릎 위 손 등)
     if (!o.noArms) for (const s of [-1, 1]) {
