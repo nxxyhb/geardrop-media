@@ -7,3 +7,5 @@ SUBMIT concept #2 manyak/team/2026-12-09/concept.md
 APPROVED concept #2: [승인] #1 지적(0초=엔딩 그림, 루프 규칙·방아쇠, 말풍선·자막 겹침) 해소, 초점 1·3·5 및 변경 대본·캡션 통과 (qa/concept-2.md)
 CONCEPT_DONE
 SUBMIT video #1 manyak/posts/2026-12-09-tomorrow-loop/reel.mp4
+REJECTED video #1: [정렬] 초점2 반려: 0.0~1.7초 콜드 오픈에서 주인공 머리가 크롭 오른쪽 경계(x≈980)에 붙고 오른팔이 잘림
+SUBMIT video #2 manyak/posts/2026-12-09-tomorrow-loop/reel.mp4
