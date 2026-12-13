@@ -288,7 +288,7 @@
 
   // ---------- character (series standard) ----------
   // o: {sit 0..1 (legs forward, put base at seat height - 0.46),
-  //     legSpread (rad, 대자 눕기), shirt, hair:'bob'|'short', hairColor, pants, surprise 0..1, mouth 0..1, eyeDots 0..1, headYaw, headPitch, bodyYaw, blink 0..1, hood, vest, armL, armR (angles), talk}
+  //     legSpread (rad, 대자 눕기), shirt, hair:'bob'|'short', hairColor, pants, surprise 0..1, mouth 0..1, eyeDots 0..1, headYaw, headPitch, bodyYaw, blink 0..1, hood, vest, armL, armR (angles), talk, smileEyes 0..1(눈웃음), puff 0..1(볼 빵빵·입 다묾), sparkle 0..1(반짝눈)}
   function drawCharacter(E, base, o) {
     const { M4 } = E; const m = E.meshes; const D = (mesh, mat, c, op) => E.draw(mesh, mat, c, op);
     const skin = '#f3cdb8', pants = o.pants || '#26262e';
@@ -334,17 +334,29 @@
     }
     const sur = o.surprise || 0, dots = o.eyeDots || 0, blink = o.blink || 0;
     const eyeS = (1 + sur * 0.3) * (1 - dots * 0.62);
+    const happy = o.smileEyes || 0, puffC = o.puff || 0, spark = o.sparkle || 0;
     for (const s of [-1, 1]) {
       const ey = M4.chain(Hd, M4.T(0.15 * s + (o.gazeX || 0) * 0.045, -0.09 + (o.gazeY || 0) * 0.03, 0.392));
-      D(m.sphere, M4.mul(ey, M4.S(0.12 * eyeS, 0.17 * eyeS * (1 - blink * 0.9), 0.07)), '#16161b', { spec: 0.9 });
-      if (dots < 0.5 && blink < 0.5) D(m.sphere, M4.chain(ey, M4.T(0.025 * eyeS, 0.04 * eyeS, 0.03), M4.S(0.045 * eyeS)), '#ffffff', { em: 0.8 });
-      D(m.sphere, M4.chain(Hd, M4.T(0.25 * s, -0.2, 0.3), M4.S(0.13, 0.07, 0.04)), '#ff98a8', { em: 0.3, spec: 0.1 });
-      const br = M4.chain(Hd, M4.T(0.15 * s, 0.035 + sur * 0.05, 0.405), M4.RZ((o.browTilt || 0) * s - sur * 0.18 * s), M4.S(0.12, 0.026, 0.03));
+      if (happy > 0.5) {
+        // 눈웃음: 위로 볼록한 아치(∩) — 작은 구 7개
+        for (let k = 0; k <= 6; k++) { const a = Math.PI * (k / 6); D(m.sphere, M4.chain(ey, M4.T(Math.cos(a) * 0.085, Math.sin(a) * 0.06 - 0.02, 0.015), M4.S(0.042)), '#16161b', { spec: 0.6 }); }
+      } else {
+        D(m.sphere, M4.mul(ey, M4.S(0.12 * eyeS * (1 + spark * 0.15), 0.17 * eyeS * (1 + spark * 0.15) * (1 - blink * 0.9), 0.07)), '#16161b', { spec: 0.9 });
+        if (dots < 0.5 && blink < 0.5) D(m.sphere, M4.chain(ey, M4.T(0.025 * eyeS, 0.04 * eyeS, 0.03), M4.S(0.045 * eyeS * (1 + spark * 0.8))), '#ffffff', { em: 0.8 });
+        if (spark > 0.5 && blink < 0.5) D(m.sphere, M4.chain(ey, M4.T(-0.03 * eyeS, -0.045 * eyeS, 0.03), M4.S(0.028 * eyeS)), '#ffffff', { em: 0.8 });
+      }
+      if (puffC > 0.01) {
+        // 볼 빵빵: 피부색 볼록 + 바깥쪽 분홍 볼
+        D(m.sphere, M4.chain(Hd, M4.T(0.2 * s + 0.04 * puffC * s, -0.2, 0.22), M4.S(0.2 + 0.11 * puffC, 0.18 + 0.08 * puffC, 0.2 + 0.08 * puffC)), skin, { spec: 0.3 });
+        D(m.sphere, M4.chain(Hd, M4.T(0.27 * s + 0.05 * puffC * s, -0.2, 0.31 + 0.07 * puffC), M4.S(0.12, 0.07, 0.04)), '#ff98a8', { em: 0.3, spec: 0.1 });
+      } else D(m.sphere, M4.chain(Hd, M4.T(0.25 * s, -0.2, 0.3), M4.S(0.13, 0.07, 0.04)), '#ff98a8', { em: 0.3, spec: 0.1 });
+      const br = M4.chain(Hd, M4.T(0.15 * s, 0.035 + sur * 0.05 + happy * 0.03, 0.405), M4.RZ((o.browTilt || 0) * s - sur * 0.18 * s), M4.S(0.12, 0.026, 0.03));
       D(m.box, br, hairC, { spec: 0.1 });
     }
-    D(m.sphere, M4.chain(Hd, M4.T(0, -0.17, 0.41), M4.S(0.065, 0.055, 0.05)), '#e9b39c', { spec: 0.3 });
+    D(m.sphere, M4.chain(Hd, M4.T(0, -0.17, 0.41 + puffC * 0.02), M4.S(0.065, 0.055, 0.05)), '#e9b39c', { spec: 0.3 });
     const mo = clamp(o.mouth || 0, 0, 1.2);
-    D(m.sphere, M4.chain(Hd, M4.T(0, -0.285 - mo * 0.02, 0.33), M4.S(0.11 + mo * 0.05, 0.035 + mo * 0.12, 0.05)), '#7a2230', { spec: 0.2 });
+    if (puffC > 0.3) D(m.sphere, M4.chain(Hd, M4.T(0, -0.3, 0.37 + puffC * 0.05), M4.S(0.07, 0.025, 0.04)), '#7a2230', { spec: 0.2 }); // 꼭 다문 입
+    else D(m.sphere, M4.chain(Hd, M4.T(0, -0.285 - mo * 0.02, 0.33), M4.S(0.11 + mo * 0.05, 0.035 + mo * 0.12, 0.05)), '#7a2230', { spec: 0.2 });
     return Hd;
   }
 

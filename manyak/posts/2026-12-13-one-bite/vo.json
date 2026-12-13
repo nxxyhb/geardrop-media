@@ -1,0 +1,41 @@
+{
+ "voice": "537a82ae (cartesia sonic-3.5)",
+ "speed": "1.2 (s2 atempo1.05, s5 atempo1.15)",
+ "segments": [
+  {
+   "file": "vo/s1.wav",
+   "text": "너 왜 커져?!",
+   "start": 0.05,
+   "end": 0.818,
+   "dur": 0.768
+  },
+  {
+   "file": "vo/s2.wav",
+   "text": "치킨 열자마자 '한 입만~' 하더니, 한 마리를 다 넣냐?!",
+   "start": 1.0,
+   "end": 4.8,
+   "dur": 3.8
+  },
+  {
+   "file": "vo/s3.wav",
+   "text": "안 삼키니까 계속 커져서 지붕까지 뚫었다고!",
+   "start": 5.2,
+   "end": 8.297,
+   "dur": 3.097
+  },
+  {
+   "file": "vo/s4.wav",
+   "text": "온 동네 치킨이 전부 네 손으로 날아가잖아!",
+   "start": 9.4,
+   "end": 12.096,
+   "dur": 2.696
+  },
+  {
+   "file": "vo/s5.wav",
+   "text": "그 많은 걸 진짜 한 입에 삼켰네…",
+   "start": 13.5,
+   "end": 15.88,
+   "dur": 2.38
+  }
+ ]
+}

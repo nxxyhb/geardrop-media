@@ -9,3 +9,4 @@ REJECTED concept #2: [AI티][타이밍] '넣었어·꿀꺽했어' 말투 어색,
 SUBMIT concept #3 manyak/team/2026-12-13/concept.md
 APPROVED concept #3: 승인(메모) — 대본·타이밍 통과, 콜드 오픈 상자는 뚜껑 열린 빈 상자로 제작 → qa/concept-3.md
 CONCEPT_DONE
+SUBMIT video #1 manyak/posts/2026-12-13-one-bite/reel.mp4
