@@ -5,3 +5,4 @@ BRIEF_DONE
 SUBMIT concept #1 manyak/team/2026-12-13/concept.md
 REJECTED concept #1: [반전] '딱 한 입'이 성립하지 않음(삼킴 시점·추가 요청), 대본 한글 65자 → qa/concept-1.md
 SUBMIT concept #2 manyak/team/2026-12-13/concept.md
+REJECTED concept #2: [AI티][타이밍] '넣었어·꿀꺽했어' 말투 어색, 대본 2→3 간격 0초(끝 시각 계산 오류) → qa/concept-2.md
