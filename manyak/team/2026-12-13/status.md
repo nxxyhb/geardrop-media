@@ -11,3 +11,4 @@ APPROVED concept #3: 승인(메모) — 대본·타이밍 통과, 콜드 오픈 
 CONCEPT_DONE
 SUBMIT video #1 manyak/posts/2026-12-13-one-bite/reel.mp4
 REJECTED video #1: [겹침][불쾌한표현] 치킨 타원판이 혀·원반처럼 보임, 빈 상자·친구 얼굴·꿀꺽 안 읽힘 → qa/video-1.md
+SUBMIT video #2 manyak/posts/2026-12-13-one-bite/reel.mp4
