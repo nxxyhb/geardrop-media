@@ -16,3 +16,5 @@ REJECTED video #2: [겹침][불쾌한표현] 13.4초대 얼굴 위 흰 구슬·'
 SUBMIT video #3 manyak/posts/2026-12-13-one-bite/reel.mp4
 REJECTED video #3: [겹침] 친구 볼·홍조가 얼굴 밖에 떠 혹처럼 깨져 보임, 3.0·5.0초 머리가 크롭 경계 밖 → qa/video-3.md
 SUBMIT video #4 manyak/posts/2026-12-13-one-bite/reel.mp4
+
+REJECTED video #4: [겹침] (final) 13.5초 친구가 지붕에 파묻혀 사라짐, 5.5초 파편 구슬이 혹처럼 보임 → qa/video-4.md
