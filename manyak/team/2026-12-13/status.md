@@ -18,3 +18,4 @@ REJECTED video #3: [겹침] 친구 볼·홍조가 얼굴 밖에 떠 혹처럼 �
 SUBMIT video #4 manyak/posts/2026-12-13-one-bite/reel.mp4
 
 REJECTED video #4: [겹침] (final) 13.5초 친구가 지붕에 파묻혀 사라짐, 5.5초 파편 구슬이 혹처럼 보임 → qa/video-4.md
+FAILED 제작: video #4 최종 반려 — 13.5초 친구가 지붕에 파묻혀 사라짐, 5.5초 파편 구슬 혹처럼 보임 (제출 4회)
