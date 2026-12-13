@@ -94,9 +94,9 @@ def flutter(t0, t1, seed=95):
 rumble(0.0, 0.8, 0.3, 41); boom(0.02, 0.5, 60, 0.6, 1.2)                         # 콜드 오픈
 whoosh(0.78, 0.24, 0.25, up=False, seed=11); sweep(0.8, 1600, 200, 0.2, 0.08)      # 되감기
 whoosh(1.0, 0.3, 0.12, seed=12); pop(1.05, 0.15, 600)                               # 뚜껑 열림
-whoosh(2.1, 0.35, 0.1, seed=13)                                                       # 들어 올림
-pop(2.5, 0.35, 1400); bbok(2.55, 0.35)                                               # 입에 쏙 + 볼 뽁
-sweep(2.5, 200, 700, 0.3, 0.12); bonk(2.62)                                          # 커짐 + 전등 통
+whoosh(2.4, 0.35, 0.1, seed=13)                                                       # 들어 올림
+pop(2.8, 0.35, 1400); bbok(2.85, 0.35)                                               # 입에 쏙 + 볼 뽁
+sweep(2.8, 200, 700, 0.3, 0.12); bonk(2.92)                                          # 커짐 + 전등 통
 whoosh(3.38, 0.2, 0.12, seed=14)
 pop(4.0, 0.16, 900); bbok(4.05, 0.25)                                                # 아직 안 삼킴
 sweep(5.05, 150, 400, 0.45, 0.12); crack(5.45); thud(5.47, 0.35)                     # 천장 금
@@ -107,14 +107,27 @@ for k in range(14): whoosh(9.6 + k * 0.13, 0.22, 0.07, seed=20 + k)             
 for k in range(16): pop(10.3 + k * 0.08, 0.09, 500 + (k % 4) * 90)                  # 착착 쌓임
 whoosh(10.58, 0.25, 0.12, seed=16)
 pop(12.55, 0.16, 900); bbok(12.6, 0.25)                                              # 아직도 안 삼킴
-whoosh(12.98, 0.35, 0.15, seed=17)                                                   # 상자 산 들어 올림
-gulp(13.4)                                                                            # 꿀꺽
+whoosh(12.95, 0.3, 0.15, seed=17)                                                   # 상자 산 들어 올림
+pass  # 꿀꺽은 hero 버스(덕킹 없음)로 — 아래
 sweep(13.45, 1400, 180, 0.45, 0.14)                                                  # 슈욱 줄어듦
 cascade(13.5, 14.3, 26, 0.1, 54)                                                     # 빈 상자 비
 flutter(15.45, 15.9)                                                                  # 영수증 팔랑
-thud(15.9, 0.25); pop(15.92, 0.3, 300); tone(15.95, 392, 0.7, 0.18, 0.3); tone(15.95, 370, 0.7, 0.14, 0.3)   # 착 + 경악
+pop(15.92, 0.3, 300); tone(15.95, 392, 0.7, 0.18, 0.3); tone(15.95, 370, 0.7, 0.14, 0.3)   # 착 + 경악
 pop(16.5, 0.35, 1200); tone(16.5, 523, 0.8, 0.16, 0.3); tone(16.5, 659, 0.8, 0.12, 0.3)    # 반전 팝
 tone(18.4, 1568, 1.2, 0.28, 0.45); tone(18.4, 2093, 1.0, 0.1, 0.35)                 # 엔딩 띵
+# v2 hero 버스: 내레이션 덕킹을 받지 않는 핵심 효과음(꿀꺽, 영수증 착지)
+hero = np.zeros(N, np.float32)
+def hgulp(t):
+    n = int(SR * 0.18); tt = np.arange(n) / SR
+    f = 380 * (110 / 380) ** (tt / 0.18); ph = 2*np.pi*np.cumsum(f) / SR
+    g = np.sin(ph) * np.sin(np.linspace(0, np.pi, n)) ** 0.6
+    g += lowpass(noise(n, 7), 0.06) * env_exp(n, 0.05) * 1.5
+    i = int(t * SR); hero[i:i+n] += g * 0.55
+    n2 = int(SR * 0.3); t2 = np.arange(n2) / SR
+    hero[i+int(0.04*SR):i+int(0.04*SR)+n2] += np.sin(2*np.pi*(60 + 50*np.exp(-t2*20))*t2) * env_exp(n2, 0.09) * 0.5
+hgulp(13.4)
+i = int(15.9 * SR); n = int(SR * 0.25); tt = np.arange(n) / SR
+hero[i:i+n] += (np.sin(2*np.pi*(90 + 60*np.exp(-tt*18))*tt) * env_exp(n, 0.07) + lowpass(noise(n, 9), 0.08) * env_exp(n, 0.04) * 1.6) * 0.5   # 영수증 착지(+6dB)
 def gate(x, a, b, f=0.08):
     i0, i1 = int(a*SR), int(b*SR); k = int(f*SR)
     x[i0-k:i0] *= np.linspace(1, 0, k); x[i0:i1] = 0
@@ -135,7 +148,8 @@ k = int(SR * 0.06); duck = np.convolve(duck, np.ones(k) / k, mode='same').astype
 bgm *= duck
 sduck = 1 - (1 - duck) / 0.7 * 0.8   # 내레이션 구간 효과음 0.2배(약 -14dB)
 sfx *= sduck
-mix = vo * 1.0 + bgm * 0.8 + sfx * 0.6
+bgm[int(13.3*SR):int(13.4*SR)] *= 0.25   # 꿀꺽 직전 0.1초 숨 멈춤
+mix = vo * 1.0 + bgm * 0.8 + sfx * 0.6 + hero * 0.75
 mix /= np.abs(mix).max() / 0.89
 fo = int(SR * 0.5); mix[-fo:] *= np.linspace(1, 0, fo)
 wavfile.write(sys.argv[2], SR, (mix * 32767).astype(np.int16))
