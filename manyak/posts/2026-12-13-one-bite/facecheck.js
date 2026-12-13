@@ -18,7 +18,7 @@ const path = require('path');
         const cx = Math.max(e.left, Math.min(fx, e.right)), cy = Math.max(e.top, Math.min(fy, e.bottom));
         if (Math.hypot(cx - fx, cy - fy) < fr) { bad++; console.log('OVERLAP', t.toFixed(1), h.who, e.text, JSON.stringify(h)); }
       }
-      if (h.y - h.R < 960 && h.y + h.R > 0 && h.x + h.R > 0 && h.x - h.R < 540 && (h.x - 0.8 * h.R < 50 || h.x + 0.8 * h.R > 490)) { crop++; console.log('CROP?', t.toFixed(1), JSON.stringify(h)); }
+      if (h.y - h.R < 960 && h.y + h.R > 0 && h.x + h.R > 0 && h.x - h.R < 540 && (h.x - 1.02 * h.R < 50 || h.x + 1.02 * h.R > 490)) { crop++; console.log('CROP?', t.toFixed(1), JSON.stringify(h)); }
     }
   }
   console.log(JSON.stringify({ frames: n, overlaps: bad, crop }));

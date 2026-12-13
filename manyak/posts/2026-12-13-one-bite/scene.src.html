@@ -508,7 +508,7 @@ function setHole(t) {
   person('me', MB, { sit: 1, eyeDots: 0.0, mouth: 0.3, headPitch: -0.5, gazeY: 1, headYaw: 0.15 }, [{ p: [-0.22, 0.62, 0.36], n: [0, 1, 0], f: [0, 0, 1] }, { p: [0.22, 0.62, 0.36], n: [0, 1, 0], f: [0, 0, 1] }]);
   // 15.5 영수증 팔랑 (뒷면만)
   if (t >= 15.45) { const u = (t - 15.45) / 0.45; const p = [lerp(HOLE.x, -0.75, u) + Math.sin(u * 9) * 0.25, lerp(CEIL + 0.8, 1.25, u), lerp(HOLE.z, 1.3, u)];
-    D(m.quad, M4.chain(M4.T(p[0], p[1], p[2]), M4.RY(Math.PI + Math.sin(u * 7) * 0.4), M4.RX(-0.5 + Math.sin(u * 11) * 0.3), M4.S(0.5, 0.8, 1)), '#ffffff', { tex: TX.rcB, spec: 0.1, em: 0.3 }); }
+    D(m.quad, M4.chain(M4.T(p[0], p[1], p[2]), M4.RY(Math.PI + Math.sin(u * 7) * 0.4), M4.RX(-0.5 + Math.sin(u * 11) * 0.3), M4.S(0.8, 1.25, 1)), '#ffffff', { tex: TX.rcB, spec: 0.1, em: 0.5 }); } // v4: 낙하 영수증 크게·밝게
 }
 // 15.9~18.4 반전: 영수증 + 두 사람 투샷
 function receipt(B, land) {
@@ -530,7 +530,7 @@ function setRev(t) {
   const RB = M4.chain(MB, M4.T(top[0], top[1], top[2] + 0.04), M4.RX(-0.05));
   receipt(RB, land); ACT.rc = [W(RB, [-0.65, -0.5, 0]), W(RB, [0.65, -0.5, 0])];
   const sh = Math.sin(clamp((t - 16.4) / 0.6, 0, 1) * Math.PI);
-  const FB = STAND(0.9, 0.0, -0.2, -0.45);
+  const FB = STAND(0.8, 0.0, -0.2, -0.45); // v4: 크롭 안쪽
   person('fr', FB, { smileEyes: 1, mouth: 0.2, headRoll: 0.12 * sh, headPitch: 0.05 }, [{ p: [-0.55, 0.98 + 0.12 * sh, 0.22], n: [0, 1, 0], f: [-0.4, 0, 1], out: [-1, -0.2, 0] }, { p: [0.55, 0.98 + 0.12 * sh, 0.22], n: [0, 1, 0], f: [0.4, 0, 1], out: [1, -0.2, 0] }]);
   if (t < 16.4) stars(W(MB, [0, 1.9, 0.3]), t, 15.92, 8, 0.45, 17);
 }
@@ -540,7 +540,7 @@ function setEnd(t) {
   // 나: 친구 쪽(왼쪽)을 보고 서서 새 치킨 상자를 등 뒤(오른쪽)로 감춤 — 카메라에서 상자가 보임
   const MB = STAND(0.35, 0, -1.3, -1.57);
   person('me', MB, { eyeDots: 1, mouth: 0.05, headYaw: 0.75 }, [{ p: [-0.22, 0.72, -0.4], n: [0, 0, -1], f: [0, 1, 0], out: [-1, -0.5, 0.3] }, { p: [0.22, 0.72, -0.4], n: [0, 0, -1], f: [0, 1, 0], out: [1, -0.5, 0.3] }]);
-  chickenBox(M4.chain(MB, M4.T(0, 0.62, -0.66), M4.RY(Math.PI / 2), M4.RX(0.1), M4.S(1.1)), 0.28, 'pieces'); // 새 치킨(뚜껑 살짝 열려 닭다리 보임)
+  chickenBox(M4.chain(MB, M4.T(0, 0.62, -0.66), M4.RY(Math.PI / 2), M4.RX(0.1), M4.S(1.1)), 0.0, 'pieces'); // v4: 새 치킨 상자 뚜껑 닫고 등 뒤에
   // 친구: 앞, 반짝눈, 두 손 턱 아래(입보다 아래·몸 가까이)
   const FB = STAND(-0.62, 0, 1.6, 0.4);
   person('fr', FB, { sparkle: 1, mouth: 0.35, headPitch: 0.1, headYaw: 0.3, gazeX: 0.9, gazeY: 0.1 }, [{ p: [-0.17, 1.08, 0.36], n: [0, 1, 0.2], f: [0.5, 0, 1], out: [-1, -0.5, 0] }, { p: [0.17, 1.08, 0.36], n: [0, 1, 0.2], f: [-0.5, 0, 1], out: [1, -0.5, 0] }]);
@@ -549,9 +549,10 @@ function setEnd(t) {
 // ---------------- camera ----------------
 const SHOTS = [
   { t0: 0, w: 6, target: (t) => ({ pos: [3.0, 0.3, 14.2 - t * 0.6], look: [0.6, 5.0, 0], fov: 56 }) },
-  { t0: 0.8, w: 5, target: (t) => ({ pos: [0.1 + (t > EAT ? 0.45 : 0), 1.8 + (t > EAT ? 0.35 : 0), 8.6 + (t > EAT ? 2.4 : 0)], look: [0.05 + (t > EAT ? 0.45 : 0), 1.2 + (t > EAT ? 0.5 : 0), 0.3], fov: 46 }) },
+  { t0: 0.8, w: 5, target: (t) => ({ pos: [0.1, 1.8, 8.6], look: [0.05, 1.2, 0.3], fov: 46 }) },
+  { t0: EAT, w: 9, target: (t) => ({ pos: [0.8, 2.2, 12.9], look: [0.75, 1.75, 0.3], fov: 46 }) }, // v4: 먹은 뒤 친구 머리 크롭 안쪽(빠른 스프링)
   { t0: 3.4, w: 6, target: (t) => ({ pos: [0.1, 3.15, 7.4 - (t - 3.4) * 0.15], look: [0.0, 1.2, -0.3], fov: 46 }) },
-  { t0: 5.0, w: 5, target: (t) => ({ pos: [-0.5, 0.5, 6.0], look: [0.6, 2.3, 0.0], fov: 66 }) },
+  { t0: 5.0, w: 5, target: (t) => ({ pos: [-0.7, 0.5, 6.5], look: [0.42, 2.3, 0.0], fov: 72 }) }, // v4: '나' 머리 크롭 안쪽으로
   { t0: 6.0, w: 2.2, target: (t) => { const g = smooth(6.9, 7.8, t); return { pos: [4.0, 2.6, 33 - (t - 6) * 0.3], look: [0.8, 7.2, 0], fov: 54 }; } },
   { t0: 9.4, w: 4, target: (t) => ({ pos: [1.0, 2.2, 19.5 - (t - 9.4) * 0.4], look: [-3.8, 2.0, 10.5], fov: 50 }) },
   { t0: 9.8, w: 6, target: (t) => ({ pos: [-1.5, 2.0, 21.5], look: [0.6, 6.2, 4.0], fov: 56 }) }, // v3: 휙 올려다보면 상자들이 친구 손바닥으로

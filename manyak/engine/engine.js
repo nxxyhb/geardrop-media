@@ -74,6 +74,29 @@
     }
     return { P, N, U };
   }
+  // EP10 v4: 볼 빵빵 머리 — 구의 아래쪽을 좌우로 넓힌 한 덩어리 메시(따로 붙인 볼 구 없음)
+  function puffDeform(x, y, z, k) {
+    const b = Math.exp(-Math.pow((y + 0.38) / 0.32, 2)) * k;
+    return [x * (1 + 0.2 * b), y - 0.03 * b * Math.abs(x), z * (1 + 0.07 * b * Math.abs(x))];
+  }
+  function puffHeadGeo(k, lat, lon) {
+    const P = [], N = [], U = [];
+    const S = (th, ph) => { const x = Math.sin(th) * Math.sin(ph), y = Math.cos(th), z = Math.sin(th) * Math.cos(ph); return puffDeform(x, y, z, k); };
+    const pt = (i, j) => {
+      const th = i / lat * Math.PI, ph = j / lon * Math.PI * 2, e = 1e-3;
+      const q = S(th, ph); const a = S(th + e, ph), b = S(th - e, ph), c = S(th, ph + e), d = S(th, ph - e);
+      const t1 = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], t2 = [c[0] - d[0], c[1] - d[1], c[2] - d[2]];
+      let n = [t1[1] * t2[2] - t1[2] * t2[1], t1[2] * t2[0] - t1[0] * t2[2], t1[0] * t2[1] - t1[1] * t2[0]];
+      let l = Math.hypot(n[0], n[1], n[2]);
+      if (l < 1e-9) n = [0, Math.cos(th) > 0 ? 1 : -1, 0]; else { n = n.map(v => v / l); if (n[0] * q[0] + n[1] * q[1] + n[2] * q[2] < 0) n = n.map(v => -v); }
+      return [q[0] * 0.5, q[1] * 0.5, q[2] * 0.5, n[0], n[1], n[2], j / lon, 1 - i / lat];
+    };
+    for (let i = 0; i < lat; i++) for (let j = 0; j < lon; j++) {
+      const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1);
+      for (const v of [a, b, c, a, c, d]) { P.push(v[0], v[1], v[2]); N.push(v[3], v[4], v[5]); U.push(v[6], v[7]); }
+    }
+    return { P, N, U };
+  }
   function pushFlatTri(G, a, b, c, ua, ub, uc) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
@@ -202,6 +225,7 @@
       prism: mesh(prismGeo()),
       mountain: mesh(cylGeo(28, 0.0, 0.5, false, true, 0.18)),
     };
+    meshes.puffHead = [1, 2, 3, 4, 5, 6].map(i => mesh(puffHeadGeo(i / 6, 24, 36)));
     function texture(drawFn, w, h, repeat) {
       const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d'); drawFn(ctx, w, h);
       const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -324,7 +348,8 @@
     // head
     const Hd = M4.chain(B, M4.T(0, 1.12, 0), M4.RY(o.headYaw || 0), M4.RX(o.headPitch || 0), M4.RZ(o.headRoll || 0), M4.T(0, 0.36, 0));
     const hr = 0.88; // diameter
-    D(m.sphere, M4.mul(Hd, M4.S(hr)), skin, { spec: 0.25 });
+    const puffK = clamp(o.puff || 0, 0, 1), puffI = Math.round(puffK * 6);
+    D(puffI > 0 ? m.puffHead[puffI - 1] : m.sphere, M4.mul(Hd, M4.S(hr)), skin, { spec: 0.25 });
     const hairC = o.hairColor || '#1d1d22';
     if (o.hair === 'short') {
       D(m.hemi, M4.chain(Hd, M4.T(0, 0.02, -0.02), M4.RX(-0.25), M4.S(0.93, 0.95, 0.93)), hairC, { spec: 0.5 });
@@ -345,13 +370,12 @@
         if (dots < 0.5 && blink < 0.5) D(m.sphere, M4.chain(ey, M4.T(0.025 * eyeS, 0.04 * eyeS, 0.03), M4.S(0.045 * eyeS * (1 + spark * 0.8))), '#ffffff', { em: 0.8 });
         if (spark > 0.5 && blink < 0.5) D(m.sphere, M4.chain(ey, M4.T(-0.03 * eyeS, -0.045 * eyeS, 0.03), M4.S(0.028 * eyeS)), '#ffffff', { em: 0.8 });
       }
-      if (puffC > 0.01) {
-        // 볼 빵빵: 피부색 볼록 + 바깥쪽 분홍 볼
-        // EP10 v3: 볼록을 머리 안쪽으로 더 묻고(바깥 윤곽 거의 유지), 홍조는 납작하게 표면에 붙임
-        const cx = 0.17 + 0.03 * puffC, rx = 0.17 + 0.07 * puffC, ry = 0.15 + 0.05 * puffC, rz = 0.17 + 0.06 * puffC;
-        D(m.sphere, M4.chain(Hd, M4.T(cx * s, -0.2, 0.18), M4.S(rx, ry, rz)), skin, { spec: 0.3 });
-        const bx = 0.25 + 0.04 * puffC, dx = bx - cx, bz = Math.max(0.3, 0.18 + rz * Math.sqrt(Math.max(0, 1 - (dx / rx) * (dx / rx)))) - 0.006;
-        D(m.sphere, M4.chain(Hd, M4.T(bx * s, -0.2, bz), M4.S(0.11, 0.055, 0.016)), '#ff98a8', { em: 0.3, spec: 0.1 });
+      if (puffI > 0) {
+        // 볼 빵빵(EP10 v4): 머리 메시 자체가 넓어짐 → 홍조는 그 표면 위 점에 표면 방향으로 납작하게 붙임
+        const kq = puffI / 6, dir = [0.5 * s, -0.42, 0.76], dl = Math.hypot(dir[0], dir[1], dir[2]);
+        const q = puffDeform(dir[0] / dl, dir[1] / dl, dir[2] / dl, kq).map(v => v * 0.5 * hr);
+        const ry = Math.atan2(q[0], q[2]), rx = -Math.atan2(q[1] * 0.6, Math.hypot(q[0], q[2]));
+        D(m.sphere, M4.chain(Hd, M4.T(q[0] * 0.99, q[1] * 0.99, q[2] * 0.99), M4.RY(ry), M4.RX(rx), M4.S(0.12, 0.06, 0.03)), '#ff98a8', { em: 0.3, spec: 0.1 });
       } else D(m.sphere, M4.chain(Hd, M4.T(0.25 * s, -0.2, 0.3), M4.S(0.13, 0.07, 0.04)), '#ff98a8', { em: 0.3, spec: 0.1 });
       const frw = o.frown || 0; // 처진 눈썹(안쪽 위로, 바깥 아래로)
       const br = M4.chain(Hd, M4.T(0.15 * s, 0.035 + sur * 0.05 + happy * 0.03 + frw * 0.02, 0.405), M4.RZ((o.browTilt || 0) * s - sur * 0.18 * s - frw * 0.42 * s), M4.S(0.12, 0.026, 0.03));
