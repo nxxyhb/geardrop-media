@@ -13,3 +13,4 @@ SUBMIT video #1 manyak/posts/2026-12-13-one-bite/reel.mp4
 REJECTED video #1: [겹침][불쾌한표현] 치킨 타원판이 혀·원반처럼 보임, 빈 상자·친구 얼굴·꿀꺽 안 읽힘 → qa/video-1.md
 SUBMIT video #2 manyak/posts/2026-12-13-one-bite/reel.mp4
 REJECTED video #2: [겹침][불쾌한표현] 13.4초대 얼굴 위 흰 구슬·'꿀꺽' 안 보임, 영수증 글자 왼쪽 쏠림 → qa/video-2.md
+SUBMIT video #3 manyak/posts/2026-12-13-one-bite/reel.mp4

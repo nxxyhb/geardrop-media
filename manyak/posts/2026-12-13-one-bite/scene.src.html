@@ -12,6 +12,8 @@
   #popRow{top:212px;}
   #pop{font-size:27px;line-height:1.24;color:#fff;-webkit-text-stroke:6px #111;paint-order:stroke fill;white-space:nowrap;}
   #pop .y{color:#ffe14d;}
+  #gulpRow{top:300px;}
+  #gulp{font-size:40px;line-height:1.15;color:#ffe14d;-webkit-text-stroke:7px #111;paint-order:stroke fill;white-space:nowrap;}
   #rew{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.14) 0 3px,rgba(0,0,0,0) 3px 9px);}
   #endRow{top:120px;}
   #end{width:300px;}
@@ -29,6 +31,7 @@
 <div class="row" id="titleRow"><div class="in t" id="title">만약 '한 입만' 한 친구가<br><span class="y">삼킬 때까지 커진다면?</span></div></div>
 <div class="row" id="chipRow"><div class="in"><span class="t" id="chip">아직 안 삼킴</span></div></div>
 <div class="row" id="popRow"><div class="in t" id="pop">난 한 입만 먹었으니까<br><span class="y">계산은 네가 해~</span></div></div>
+<div class="row" id="gulpRow"><div class="in t" id="gulp">꿀꺽!</div></div>
 <div class="row" id="subRow"><div class="in t" id="sub"></div></div>
 <div class="row" id="endRow"><div class="in" id="end"><div class="card"><div class="ep t">만약에 EP10</div><div class="share t">맨날 '한 입만' 하는<br>친구한테 보내기</div><div class="next t">다음 만약에는 목요일 저녁 7시</div></div></div></div>
 <div id="flash"></div>
@@ -44,8 +47,8 @@ const $ = (id) => document.getElementById(id);
 if (/hudonly/.test(location.search)) document.body.classList.add('hudonly');
 const v3 = { add: (a, b) => a.map((x, k) => x + b[k]), sub: (a, b) => a.map((x, k) => x - b[k]), mul: (a, s) => a.map((x) => x * s), len: (a) => Math.hypot(a[0], a[1], a[2]), lerp: (a, b, u) => a.map((x, k) => x + (b[k] - x) * u), norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return a.map(x => x / l); } };
 const SKIN = '#f3cdb8';
-const ME_O = { shirt: '#ffc93c', pocket: '#f0b42a', pants: '#5c6b8c', hood: true };            // 나: 노란 후드티, 단발
-const FR_O = { shirt: '#5ccf7a', pocket: '#43b866', pants: '#3b4a5a', hood: true, hair: 'short' }; // 친구: 초록 후드티, 짧은 머리
+const ME_O = { shirt: '#ffc93c', noPocket: true, pants: '#5c6b8c', hood: true };            // 나: 노란 후드티, 단발
+const FR_O = { shirt: '#5ccf7a', noPocket: true, pants: '#3b4a5a', hood: true, hair: 'short' }; // 친구: 초록 후드티, 짧은 머리
 let ACT = { heads: [] };
 
 // ---------------- timeline (concept #3 비트 시트) ----------------
@@ -160,6 +163,10 @@ function chickenBox(B, open, content) {
     boxM(L, [0, 0, 0.306], [0.62, 0.03, 0.012], '#e8303f', { spec: 0.1 });
   }
   if (content === 'whole') chicken(B);
+  if (content === 'bones') { // v3: 빈 상자 바닥에 뼈·부스러기
+    for (const [x, z, a] of [[-0.12, 0.06, 0.5], [0.1, -0.08, 2.2], [0.05, 0.14, 1.2]]) { const L = M4.chain(B, M4.T(x, 0.045, z), M4.RY(a)); D(m.cyl, M4.chain(L, M4.RZ(Math.PI / 2), M4.S(0.028, 0.13, 0.028)), '#fff6e8', { spec: 0.3 }); for (const e of [-1, 1]) D(m.sphere, M4.chain(L, M4.T(0.065 * e, 0, 0), M4.S(0.035)), '#fff6e8', { spec: 0.3 }); }
+    const R = rng(12); for (let i = 0; i < 14; i++) D(m.sphere, M4.chain(B, M4.T((R() - 0.5) * 0.44, 0.035, (R() - 0.5) * 0.44), M4.S(0.018 + R() * 0.015)), R() < 0.5 ? '#c98a3e' : '#b8701f', { spec: 0.3 });
+  }
   if (content === 'pieces') { drumstick(B, [-0.12, 0.05, 0.05], 0.4); drumstick(B, [0.1, 0.05, -0.06], 2.6); drumstick(B, [0.02, 0.1, 0.12], 1.3); }
 }
 // 작은 갈색 닭다리(상자 로컬)
@@ -312,11 +319,13 @@ const PILE = (() => { const out = []; const layers = [[5, 3], [4, 2], [3, 2], [2
   for (const [nx, nz] of layers) { for (let ix = 0; ix < nx; ix++) for (let iz = 0; iz < nz; iz++) out.push([(ix - (nx - 1) / 2) * BS * 1.05, y, (iz - (nz - 1) / 2) * BS * 1.05]); y += BS * 0.36; }
   return out; })();
 const NFLY = PILE.length;
-const flyT = (i) => 9.6 + i * 0.065;
-function pileBase(t) { // 로컬: 손바닥 위 → 13.0~13.3 얼굴 앞으로 올려 덮음
-  const u = smooth(13.0, 13.3, t);
-  return [0, lerp(0.99, 1.72, u), lerp(0.56, 0.7, u)];
+const flyT = (i) => 9.5 + i * 0.065;
+function pileBase(t) { // v3: 손바닥 위 → 13.0~13.22 입 높이 앞으로(눈·코는 가리지 않음)
+  const u = smooth(13.0, 13.22, t);
+  return [0, lerp(0.99, 1.3, u), lerp(0.56, 0.78, u)];
 }
+const MOUTH_L = [0, 1.25, 0.5];
+const suckK = (t) => smooth(13.2, 13.4, t); // 13.2~13.4 상자 더미가 작아지며 입으로 빨려 들어감
 function giantHands(t) {
   if (t < 8.4) return [{ p: [-0.62, 0.62, 0.3], n: [0, 1, 0], f: [-0.3, 0, 1] }, { p: [0.62, 0.62, 0.3], n: [0, 1, 0], f: [0.3, 0, 1] }];
   if (t < 9.4) { const w = Math.sin((t - 8.4) * 14) * 0.08; return [{ p: [-0.62, 0.62, 0.3], n: [0, 1, 0], f: [-0.3, 0, 1] }, { p: [0.55 + w, 1.42, 0.32], n: [0, 0, 1], f: [w * 2, 1, 0], out: [1, -0.5, 0] }]; }
@@ -330,16 +339,17 @@ function drawGiant(t, o) {
   const fo = Object.assign({ smileEyes: 1, puff: gulped ? 1 - smooth(13.4, 13.48, t) : 1, headPitch: 0 }, o || {});
   if (!fo.boxesOnly) person('fr', B, fo, giantHands(t));
   // 상자 산 + 날아오는 상자 (9.6 ~ 13.4)
-  if (t >= 9.6 && t < 13.4) {
+  if (t >= 9.5 && t < 13.4) {
     const pb = pileBase(t);
     for (let i = 0; i < NFLY; i++) {
-      const t0 = flyT(i), u = clamp((t - t0) / 0.75, 0, 1); if (t < t0) continue;
-      const loc = v3.add(pb, PILE[i]);
+      const t0 = flyT(i), u = clamp((t - t0) / 1.05, 0, 1); if (t < t0) continue;
+      const k = suckK(t); if (k > 0.97) continue;
+      const loc = v3.lerp(v3.add(pb, PILE[i]), MOUTH_L, k);
       const dst = W(B, [loc[0], loc[1], loc[2]]);
       const src = i % 3 === 2 ? BAG : SHOP;
       const e = u * u * (3 - 2 * u);
-      const p = [lerp(src[0], dst[0], e), lerp(src[1], dst[1], e) + Math.sin(u * Math.PI) * 2.5, lerp(src[2], dst[2], e)];
-      const sz = lerp(1, BS * s / 0.6, e);
+      const p = [lerp(src[0], dst[0], e), lerp(src[1], dst[1], e) + Math.sin(u * Math.PI) * 0.4, lerp(src[2], dst[2], e)];
+      const sz = lerp(1, BS * s / 0.6, e) * (1 - 0.92 * suckK(t));
       boxAt(p, sz, (1 - e) * (i * 1.7), -1, 'pieces', (1 - e) * Math.sin(i + u * 6) * 0.6);
     }
   }
@@ -371,7 +381,7 @@ function setOpen(t) {
 }
 // 0.8~3.4 내 방: 정면 투샷
 const ME_SEAT = [-1.0, 0.95, 0.75], FR_SEAT = [1.0, 0.4, -0.75];
-function frSitB(t, s, lean) { const x = FR_SEAT[0] + 0.35 * (s - 1), z = FR_SEAT[1] - 0.2 * (s - 1); return SIT(x, z, FR_SEAT[2], s, lean); }
+function frSitB(t, s, lean) { const x = FR_SEAT[0] + 0.35 * (s - 1) + (t >= 5.0 && t < 6.0 ? 0.12 : 0), z = FR_SEAT[1] - 0.2 * (s - 1); return SIT(x, z, FR_SEAT[2], s, lean); }
 function setRoom(t) {
   roomInt(); table();
   cushion(ME_SEAT[0], ME_SEAT[1], '#ff9fb4'); cushion(FR_SEAT[0], FR_SEAT[1], '#9fc7ff');
@@ -430,7 +440,7 @@ function setTop(t) {
   cushion(FR_SEAT[0] - 0.6, -0.9, '#9fc7ff');
   lamp(1.6, -0.6, 0.05 * Math.sin(t * 3));
   // 빈 상자를 카메라 쪽으로 비스듬히 세워 속(빈 바닥)이 보이게, 뚜껑은 옆에 따로 놓임
-  chickenBox(M4.chain(M4.T(TABLE.x + 0.1, TABLE.top + 0.02, TABLE.z + 0.05), M4.RY(0.08), M4.RX(0.75), M4.T(0, 0, -0.3), M4.S(1.35)), -1, null);
+  chickenBox(M4.chain(M4.T(TABLE.x + 0.1, TABLE.top + 0.02, TABLE.z + 0.05), M4.RY(0.08), M4.RX(0.75), M4.T(0, 0, -0.3), M4.S(1.35)), -1, 'bones');
   boxM(M4.chain(M4.T(TABLE.x + 0.72, TABLE.top + 0.015, TABLE.z + 0.1), M4.RY(-0.3)), [0, 0, 0], [0.62, 0.024, 0.62], '#fffaf0'); // 뚜껑은 앞(카메라 쪽)으로 젖혀 속이 보이게
   const FB = SIT(0.35, -0.75, -0.12, 1.8, 0.0);
   const pat = Math.sin(clamp((t - 4.0) / 0.5, 0, 1) * Math.PI);
@@ -448,8 +458,8 @@ function setLow(t) {
   chickenBox(M4.chain(M4.T(-0.05, TABLE.top, TABLE.z + 0.05), M4.RY(0.1)), 1, null);
   person('fr', FB, { sit: 1, smileEyes: 1, puff: 1, headPitch: -0.1 }, [{ p: [-0.55, -0.1, 0.25], n: [0, 1, 0], f: [-0.3, 0, 1], out: [-1, 0, 0] }, { p: [0.55, -0.1, 0.25], n: [0, 1, 0], f: [0.3, 0, 1], out: [1, 0, 0] }]);
   if (t >= 5.45) { puff([hp[0], CEIL - 0.5, hp[2] + 0.3], t, 5.45, 10, 1.2, 9, '#efe6d8'); const R = rng(4); for (let i = 0; i < 10; i++) { const u = t - 5.45 - i * 0.03; if (u < 0) continue; box([hp[0] + (R() - 0.5) * 1.6, CEIL - 4 * u * u, hp[2] + (R() - 0.5) * 1.2 + 0.4], [0.12, 0.04, 0.1], '#e9dccb', { spec: 0.1 }, i); } }
-  const MB = STAND(-0.33, 0, 1.6, 0.6);
-  person('me', MB, { surprise: 1, mouth: 1.1, headPitch: -0.55, headYaw: 0.2, gazeY: 1, gazeX: 0.5 }, [{ p: [-0.14, 0.95, 0.4], n: [0, 0, 1], f: [0, 1, 0] }, { p: [0.14, 0.95, 0.4], n: [0, 0, 1], f: [0, 1, 0] }]);
+  const MB = STAND(-0.55, 0, 1.6, 0.35); // v3: 친구 얼굴과 머리 반 개 이상 띄움, 얼굴은 정면 쪽
+  person('me', MB, { surprise: 1, mouth: 1.1, headPitch: -0.5, headYaw: -0.1, gazeY: 1, gazeX: 0.5 }, [{ p: [-0.14, 0.95, 0.4], n: [0, 0, 1], f: [0, 1, 0] }, { p: [0.14, 0.95, 0.4], n: [0, 0, 1], f: [0, 1, 0] }]);
 }
 // 6.0~9.4 우리 집 외부
 function setExt(t) {
@@ -464,19 +474,25 @@ const ME_EXT = [2.9, 26.0];
 // 9.4~12.55 동네 골목 → 하늘: 치킨 상자가 친구 손바닥으로
 function setAlley(t) {
   town(); house('burst', 9.4);
-  drawGiant(t, { headPitch: 0.1, boxesOnly: t < 10.6 });
+  drawGiant(t, { headPitch: 0.1, boxesOnly: t < 9.8 });
   // 가게 창구 / 배달 가방에 상자들
   const R = rng(31);
   for (let i = 0; i < 8; i++) { if (t > flyT(i * 3)) continue; boxAt([SHOP[0] - 0.2, 1.05 + Math.floor(i / 4) * 0.22, SHOP[2] - 0.9 + (i % 4) * 0.62], 1, R() * 0.3, -1, 'pieces'); }
-  const MB = STAND(-2.6, 0, 11.6, 0.45);
+  // v3: 상자 행렬 — 가게 창구에서 줄지어 떠올라 친구 손바닥까지(9.45~10.6, 화면에 여러 개가 동시에 보이게)
+  { const s = giantScale(t), B = giantB(s, t), hs = giantHands(t);
+    for (let i = 0; i < 18; i++) { const t0 = 9.42 + i * 0.07, u = (t - t0) / 1.0; if (u < 0 || u >= 1) continue;
+      const src = [SHOP[0] + 0.6, 1.3, SHOP[2] - 1.6 + (i % 3) * 0.5], dst = W(B, hs[i % 2].p);
+      const e = smooth(0, 1, u), p = [lerp(src[0], dst[0], e), lerp(src[1], dst[1], e) + Math.sin(u * Math.PI) * 0.4, lerp(src[2], dst[2], e)];
+      boxAt(p, 0.9, i * 1.3 + u * 2, -1, 'pieces', Math.sin(i + u * 5) * 0.4); } }
+  const MB = t < 9.8 ? STAND(-2.6, 0, 11.6, 0.45) : STAND(-1.7, 0, 12.6, 0.45); // v3: 9.8 컷에서는 크롭 안쪽
   person('me', MB, { surprise: 1, mouth: 1.1, headPitch: -0.2 }, [{ p: [-0.36, 1.12, 0.42], n: [0, 0, 1], f: [0, 1, 0], out: [-1, -0.4, 0] }, { p: [0.36, 1.12, 0.42], n: [0, 0, 1], f: [0, 1, 0], out: [1, -0.4, 0] }]);
 }
 // 12.55~13.9 옥상 높이 부감
 function setAir(t) {
   town(); house('burst', 9.4);
   drawGiant(t, { headPitch: -0.25 - 0.15 * smooth(13.0, 13.3, t) * (t < 13.4 ? 1 : 0), gazeY: 1 });
-  if (t >= 13.4) { const s = giantScale(13.4), B = giantB(s); boxRain(t, 13.4, W(B, [0, 1.45, 0.8]), 10, 34, 0.9); }
-  if (t >= 13.38 && t < 13.8) puff(W(giantB(giantScale(t)), [0, 1.3, 0.5]), t, 13.38, 10, 3, 14, '#fff6dc', 0.5);
+  // v3: 얼굴 위 효과 없음 — 빈 상자 비는 머리 윤곽 밖 양옆에서만
+  if (t >= 13.4) { const s = giantScale(13.4), B = giantB(s); for (const sx of [-1, 1]) boxRain(t, 13.4, W(B, [1.7 * sx, 1.8, 0.4]), 4, 14, 0.9); }
 }
 // 13.9~15.9 다시 방(지붕 구멍), 빈 상자 산
 const EMPTIES = (() => { const R = rng(55), a = []; for (let i = 0; i < 46; i++) { const side = i % 2 ? 1 : -1; a.push([side * (1.6 + R() * 1.4), (R() < 0.5 ? 0 : 1) * R() * 0.9, -2.2 + R() * 3.6, R() * 6, R() * 0.8]); } return a; })();
@@ -511,7 +527,8 @@ function setRev(t) {
   const top = [0, 0.98 + 0.25 * (1 - land), 0.42];
   const fr = smooth(16.0, 16.2, t);
   person('me', MB, { surprise: 0.6 * (1 - fr), frown: fr, mouth: 0.5, headPitch: 0.12, headRoll: -0.08 * flinch, gazeY: -0.8 }, [{ p: [-0.62, top[1] + 0.03, top[2] + 0.02], n: [0, 0, 1], f: [0, 1, 0], out: [-1, -0.6, 0] }, { p: [0.62, top[1] + 0.03, top[2] + 0.02], n: [0, 0, 1], f: [0, 1, 0], out: [1, -0.6, 0] }]);
-  receipt(M4.chain(MB, M4.T(top[0], top[1], top[2] + 0.04), M4.RX(-0.05)), land);
+  const RB = M4.chain(MB, M4.T(top[0], top[1], top[2] + 0.04), M4.RX(-0.05));
+  receipt(RB, land); ACT.rc = [W(RB, [-0.65, -0.5, 0]), W(RB, [0.65, -0.5, 0])];
   const sh = Math.sin(clamp((t - 16.4) / 0.6, 0, 1) * Math.PI);
   const FB = STAND(0.9, 0.0, -0.2, -0.45);
   person('fr', FB, { smileEyes: 1, mouth: 0.2, headRoll: 0.12 * sh, headPitch: 0.05 }, [{ p: [-0.55, 0.98 + 0.12 * sh, 0.22], n: [0, 1, 0], f: [-0.4, 0, 1], out: [-1, -0.2, 0] }, { p: [0.55, 0.98 + 0.12 * sh, 0.22], n: [0, 1, 0], f: [0.4, 0, 1], out: [1, -0.2, 0] }]);
@@ -534,14 +551,15 @@ const SHOTS = [
   { t0: 0, w: 6, target: (t) => ({ pos: [3.0, 0.3, 14.2 - t * 0.6], look: [0.6, 5.0, 0], fov: 56 }) },
   { t0: 0.8, w: 5, target: (t) => ({ pos: [0.1 + (t > EAT ? 0.45 : 0), 1.8 + (t > EAT ? 0.35 : 0), 8.6 + (t > EAT ? 2.4 : 0)], look: [0.05 + (t > EAT ? 0.45 : 0), 1.2 + (t > EAT ? 0.5 : 0), 0.3], fov: 46 }) },
   { t0: 3.4, w: 6, target: (t) => ({ pos: [0.1, 3.15, 7.4 - (t - 3.4) * 0.15], look: [0.0, 1.2, -0.3], fov: 46 }) },
-  { t0: 5.0, w: 5, target: (t) => ({ pos: [-0.5, 0.5, 6.0], look: [0.6, 2.3, 0.0], fov: 60 }) },
+  { t0: 5.0, w: 5, target: (t) => ({ pos: [-0.5, 0.5, 6.0], look: [0.6, 2.3, 0.0], fov: 66 }) },
   { t0: 6.0, w: 2.2, target: (t) => { const g = smooth(6.9, 7.8, t); return { pos: [4.0, 2.6, 33 - (t - 6) * 0.3], look: [0.8, 7.2, 0], fov: 54 }; } },
   { t0: 9.4, w: 4, target: (t) => ({ pos: [1.0, 2.2, 19.5 - (t - 9.4) * 0.4], look: [-3.8, 2.0, 10.5], fov: 50 }) },
+  { t0: 9.8, w: 6, target: (t) => ({ pos: [-1.5, 2.0, 21.5], look: [0.6, 6.2, 4.0], fov: 56 }) }, // v3: 휙 올려다보면 상자들이 친구 손바닥으로
   { t0: 10.6, w: 3, target: (t) => ({ pos: [1.5, 7.5, 33 + (t - 10.6) * 0.3], look: [0, 9.0, 3], fov: 52 }) },
   { t0: 12.55, w: 9, target: (t) => { const g = smooth(13.4, 13.7, t); return { pos: [2.5, lerp(24.5, 10, g), lerp(24.0, 16, g)], look: [0.0, lerp(13.2, 1.2, g) - 2.5 * Math.sin(clamp((t - 13.4) / 0.45, 0, 1) * Math.PI), 1.5], fov: 48 }; } },
-  { t0: 13.45, w: 7, target: (t) => { const g = smooth(13.45, 13.85, t); return { pos: [2.5, lerp(12.5, 9.5, g), lerp(21, 16, g)], look: [0.0, lerp(5.5, 1.2, g), 1.5], fov: 48 }; } }, // v2: 꿀꺽 플래시 속 컷 — 줄어드는 얼굴이 자막 위에
+  { t0: 13.45, w: 16, target: (t) => { const s = giantScale(t), hy = giantY(s) + 1.48 * s, g = smooth(13.45, 13.85, t); return { pos: [2.5, hy + 2.5, lerp(30, 17, g)], look: [0.0, hy - 1.3, 1.5], fov: 48 }; } }, // v3: 꿀꺽 컷 — 얼굴을 화면 가운데(꿀꺽! 글자 아래)로 따라감 // v2: 꿀꺽 플래시 속 컷 — 줄어드는 얼굴이 자막 위에
   { t0: 13.9, w: 5, target: (t) => ({ pos: [0.0, 1.35, 9.6 - (t - 13.9) * 0.15], look: [0.1, 1.75, 0.0], fov: 52 }) },
-  { t0: 15.9, w: 5, target: (t) => ({ pos: [-0.1, 1.5, 9.6], look: [-0.05, 1.1, 0.6], fov: 36 }) },
+  { t0: 15.9, w: 5, target: (t) => ({ pos: [-0.2, 1.5, 9.6], look: [-0.15, 1.1, 0.6], fov: 36 }) }, // v3: 영수증 중심 x 540
   { t0: 18.4, w: 4, target: (t) => ({ pos: [-0.35, 1.75, 7.3 - (t - 18.4) * 0.15], look: [0.0, 1.3, 0.3], fov: 44 }) },
 ];
 const SHAKES = [[0.0, 0.05], [2.92, 0.06], [5.45, 0.07], [6.0, 0.09], [7.1, 0.12], [9.7, 0.03], [13.4, 0.12], [15.9, 0.05]];
@@ -586,10 +604,12 @@ function hud(t) {
   $('badgeRow').style.opacity = bd.toFixed(3);
   if (t >= 16.5 && t < 18.4) { const u = (t - 16.5) / 1.9; $('pop').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u * 7))).toFixed(3)})`; $('popRow').style.opacity = u > 0.95 ? (1 - (u - 0.95) / 0.05).toFixed(3) : 1; }
   else $('popRow').style.opacity = 0;
+  if (t >= 13.4 && t < 13.8) { const u = (t - 13.4) / 0.4; $('gulpRow').style.opacity = u > 0.85 ? ((1 - u) / 0.15).toFixed(3) : 1; $('gulp').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u * 5))).toFixed(3)})`; }
+  else $('gulpRow').style.opacity = 0;
   const rw = t >= 0.8 && t < 1.0;
   $('rew').style.opacity = rw ? 0.9 : 0;
   $('c').style.filter = rw ? 'saturate(0.4) contrast(1.15) blur(1px) hue-rotate(20deg)' : (t >= 18.45 ? 'brightness(0.86)' : 'none');
-  let fl = 0; for (const [ft, a] of [[0.8, 0.45], [1.0, 0.3], [3.4, 0.2], [5.0, 0.2], [6.0, 0.5], [9.4, 0.25], [10.6, 0.3], [12.55, 0.25], [13.4, 0.5], [13.9, 0.3], [15.9, 0.45], [18.4, 0.25]]) { const d = t - ft; if (d >= 0 && d < 0.2) fl = Math.max(fl, a * (1 - d / 0.2)); }
+  let fl = 0; for (const [ft, a] of [[0.8, 0.45], [1.0, 0.3], [3.4, 0.2], [5.0, 0.2], [6.0, 0.5], [9.4, 0.25], [10.6, 0.3], [12.55, 0.25], [13.4, 0.22], [13.9, 0.3], [15.9, 0.45], [18.4, 0.25]]) { const d = t - ft; if (d >= 0 && d < 0.2) fl = Math.max(fl, a * (1 - d / 0.2)); }
   $('flash').style.opacity = fl.toFixed(3);
   const ec = smooth(18.45, 18.7, t);
   $('endRow').style.opacity = ec.toFixed(3);
@@ -607,7 +627,7 @@ window.renderAt = function (t) {
   window.__vp = E.end();
   const heads = ACT.heads.map((h) => { const c = window.proj(h.p), e = window.proj(v3.add(h.p, [0, h.r, 0])); return { who: h.who, x: c[0], y: c[1], R: Math.round(Math.hypot(e[0] - c[0], e[1] - c[1])), front: c[2] > 0 }; }).filter(h => h.front);
   const fr = heads.find(h => h.who === 'fr');
-  window.__act = { H: fr ? [fr.x, fr.y] : null, R: fr ? fr.R : 0, heads };
+  window.__act = { H: fr ? [fr.x, fr.y] : null, R: fr ? fr.R : 0, heads, rc: ACT.rc ? ACT.rc.map(window.proj).map(q => q.slice(0, 2)) : undefined };
   hud(t);
   return true;
 };

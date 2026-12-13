@@ -311,8 +311,8 @@
     }
     if (o.hood) {
       D(m.sphere, M4.chain(B, M4.T(0, 1.1, -0.16), M4.S(0.5, 0.22, 0.3)), shirt, sp);
-      // pocket
-      D(m.sphere, M4.chain(B, M4.T(0, 0.66, 0.235), M4.S(0.34, 0.16, 0.08)), o.pocket || '#ef5a72', sp);
+      // pocket (o.noPocket: 배 주머니 생략 — 입술처럼 보일 때)
+      if (!o.noPocket) D(m.sphere, M4.chain(B, M4.T(0, 0.66, 0.245), M4.S(0.3, 0.11, 0.05)), o.pocket || '#ef5a72', sp);
     }
     // arms (o.noArms: 장면에서 limb로 직접 그림 — 손바닥 누르기·무릎 위 손 등)
     if (!o.noArms) for (const s of [-1, 1]) {
@@ -347,8 +347,11 @@
       }
       if (puffC > 0.01) {
         // 볼 빵빵: 피부색 볼록 + 바깥쪽 분홍 볼
-        D(m.sphere, M4.chain(Hd, M4.T(0.2 * s + 0.04 * puffC * s, -0.2, 0.22), M4.S(0.2 + 0.11 * puffC, 0.18 + 0.08 * puffC, 0.2 + 0.08 * puffC)), skin, { spec: 0.3 });
-        D(m.sphere, M4.chain(Hd, M4.T(0.27 * s + 0.05 * puffC * s, -0.2, 0.31 + 0.07 * puffC), M4.S(0.12, 0.07, 0.04)), '#ff98a8', { em: 0.3, spec: 0.1 });
+        // EP10 v3: 볼록을 머리 안쪽으로 더 묻고(바깥 윤곽 거의 유지), 홍조는 납작하게 표면에 붙임
+        const cx = 0.17 + 0.03 * puffC, rx = 0.17 + 0.07 * puffC, ry = 0.15 + 0.05 * puffC, rz = 0.17 + 0.06 * puffC;
+        D(m.sphere, M4.chain(Hd, M4.T(cx * s, -0.2, 0.18), M4.S(rx, ry, rz)), skin, { spec: 0.3 });
+        const bx = 0.25 + 0.04 * puffC, dx = bx - cx, bz = Math.max(0.3, 0.18 + rz * Math.sqrt(Math.max(0, 1 - (dx / rx) * (dx / rx)))) - 0.006;
+        D(m.sphere, M4.chain(Hd, M4.T(bx * s, -0.2, bz), M4.S(0.11, 0.055, 0.016)), '#ff98a8', { em: 0.3, spec: 0.1 });
       } else D(m.sphere, M4.chain(Hd, M4.T(0.25 * s, -0.2, 0.3), M4.S(0.13, 0.07, 0.04)), '#ff98a8', { em: 0.3, spec: 0.1 });
       const frw = o.frown || 0; // 처진 눈썹(안쪽 위로, 바깥 아래로)
       const br = M4.chain(Hd, M4.T(0.15 * s, 0.035 + sur * 0.05 + happy * 0.03 + frw * 0.02, 0.405), M4.RZ((o.browTilt || 0) * s - sur * 0.18 * s - frw * 0.42 * s), M4.S(0.12, 0.026, 0.03));
