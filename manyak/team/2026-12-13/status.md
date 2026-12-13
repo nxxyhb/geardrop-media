@@ -15,3 +15,4 @@ SUBMIT video #2 manyak/posts/2026-12-13-one-bite/reel.mp4
 REJECTED video #2: [겹침][불쾌한표현] 13.4초대 얼굴 위 흰 구슬·'꿀꺽' 안 보임, 영수증 글자 왼쪽 쏠림 → qa/video-2.md
 SUBMIT video #3 manyak/posts/2026-12-13-one-bite/reel.mp4
 REJECTED video #3: [겹침] 친구 볼·홍조가 얼굴 밖에 떠 혹처럼 깨져 보임, 3.0·5.0초 머리가 크롭 경계 밖 → qa/video-3.md
+SUBMIT video #4 manyak/posts/2026-12-13-one-bite/reel.mp4
