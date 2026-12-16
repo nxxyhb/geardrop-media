@@ -16,3 +16,4 @@ APPROVED video #3: [승인] 반전 접시 끌기가 읽히고 화면 구성 통�
 READY manyak/posts/2026-12-16-anything/reel.mp4
 SUBMIT post #1 manyak/team/2026-12-16/post.md
 APPROVED post #1: [승인] EP10 캡션·공유 대상 일치, 승인 영상 해시 일치, 12-17(목) 19:00 예약 계획·게시일 중복 없음
+SCHEDULED https://app.metricool.com/planner/calendar?blogId=8061293&openWithPostUuid=8893500023573858609
