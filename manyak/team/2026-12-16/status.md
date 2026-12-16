@@ -6,3 +6,4 @@ SUBMIT concept #1 manyak/team/2026-12-16/concept.md
 REJECTED concept #1: [반전] 방아쇠 '아무거나~'가 화면·소리에 없고, '거절→더 큰 것' 순서와 4번 대사가 화면과 어긋남, 말풍선·팝 시간이 빠듯함
 SUBMIT concept #2 manyak/team/2026-12-16/concept.md
 APPROVED concept #2: [승인] 거절→착지 순서·'아무거나~' 발화·타이밍이 고쳐져 전 초점 통과 (19.9초, 첫 사건 2.4, 첫 확장 5.9)
+CONCEPT_DONE
