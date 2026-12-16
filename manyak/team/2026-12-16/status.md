@@ -9,3 +9,4 @@ APPROVED concept #2: [승인] 거절→착지 순서·'아무거나~' 발화·�
 CONCEPT_DONE
 SUBMIT video #1 manyak/posts/2026-12-16-anything/reel.mp4
 REJECTED video #1: [정렬] 회전목마·오리가 화면에서 잘리고 오리가 분해돼 보임, 수박·냉장고가 작거나 배경에 묻혀 '거절하면 더 커짐'이 화면으로 안 읽힘
+SUBMIT video #2 manyak/posts/2026-12-16-anything/reel.mp4
