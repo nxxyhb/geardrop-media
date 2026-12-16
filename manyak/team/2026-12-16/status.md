@@ -12,3 +12,4 @@ REJECTED video #1: [정렬] 회전목마·오리가 화면에서 잘리고 오�
 SUBMIT video #2 manyak/posts/2026-12-16-anything/reel.mp4
 REJECTED video #2: [반전] 떡볶이를 가져가는 순간이 작고 가려져 '얼굴 박고 먹는' 것처럼 보이고, 손·애원 동작이 둘이 먹는 것처럼 읽혀 반전 전제가 흐려짐
 SUBMIT video #3 manyak/posts/2026-12-16-anything/reel.mp4
+APPROVED video #3: [승인] 반전 접시 끌기가 읽히고 화면 구성 통과 (19.9초, max -1.0dB, 글자 정렬 위반 0)
