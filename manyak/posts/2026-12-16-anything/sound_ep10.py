@@ -35,9 +35,9 @@ def section(t0, t1, bpm, amp=1.0, shift=0):
         add(bgm, pluck(NOTE(ch[1 + k % 3] + shift), 0.3, 0.13 * amp, 0.09), t)
         if k % 2 == 0: add(bgm, pluck(NOTE(mel[(k // 2) % 16] + shift), 0.35, 0.16 * amp, 0.11), t)
         t += beat; k += 1
-section(0.0, 0.8, 120)
-section(1.0, 5.9, 120)
-section(5.9, 16.0, 150)             # 냉장고 착지 이후 가속
+section(0.0, 1.2, 120)
+section(1.45, 6.2, 120)
+section(6.2, 16.0, 150)             # 냉장고 착지(6.2) 이후 가속
 # 16.0-16.9 반전 직전 정적 0.9초
 section(16.9, 18.4, 120, 0.8, 3)    # 반전
 section(18.4, 19.9, 110, 0.6, 0)    # 엔딩
@@ -100,21 +100,28 @@ def quack(t, amp=0.3):  # 고무 오리 '꽥'
         add(sfx, s * np.sin(np.linspace(0, np.pi, n)) * amp, t + k * 0.11)
 def twinkle(t):  # 회전목마 오르골
     for k, mnote in enumerate([84, 88, 91, 96, 91, 88]): tone(t + k * 0.12, NOTE(mnote), 0.5, 0.09, 0.2)
-rumble(0.0, 0.8, 0.25, 41)                                                         # 콜드 오픈
-whoosh(0.78, 0.24, 0.25, up=False, seed=11); sweep(0.8, 1600, 200, 0.2, 0.08)      # 되감기
-whoosh(0.95, 0.25, 0.12, seed=12); pop(1.15, 0.2, 500)                              # 접시 스르륵·톡
+rumble(0.0, 1.2, 0.25, 41)                                                         # 콜드 오픈
+whoosh(1.18, 0.27, 0.25, up=False, seed=11); sweep(1.2, 1600, 200, 0.25, 0.08)     # 되감기 1.2~1.45
 pop(1.75, 0.18, 300); thud(1.85, 0.15)                                              # 메뉴판 덮기
 sweep(2.1, 1800, 500, 0.3, 0.1)                                                      # 수박 낙하
-boom(2.4, 0.5, 110, 0.35, 0.7); pop(2.42, 0.25, 260)                                 # 수박 '통!'
+# 수박 '통!' — 내레이션 덕킹을 받지 않는 별도 버스(big)로, 착지음이 또렷하게 (피크 -4~-6dB 목표)
+big = np.zeros(N, np.float32)
+def knock(t, f, dur, amp, tau):
+    n = int(SR * dur); tt = np.arange(n) / SR
+    s = (np.sin(2*np.pi*f*tt) + 0.5*np.sin(2*np.pi*f*2.7*tt)) * env_exp(n, tau); s[:40] *= np.linspace(0, 1, 40)
+    i = int(t * SR); big[i:i+n] += (s * amp)[:max(0, min(n, N - i))]
+knock(2.4, 150, 0.45, 0.9, 0.09); knock(2.4, 320, 0.2, 0.35, 0.04)
+nz = lowpass(noise(int(SR*0.3), 5), 0.08) * env_exp(int(SR*0.3), 0.05) * 3.0; big[int(2.4*SR):int(2.4*SR)+len(nz)] += nz
+knock(2.58, 170, 0.25, 0.3, 0.06)                                                     # 작은 바운스
 whoosh(3.38, 0.2, 0.12, seed=14)
 whoosh(4.4, 0.25, 0.08, seed=15); whoosh(4.7, 0.2, 0.06, seed=16)                    # 고개 젓기
-boom(5.9, 0.95, 50, 0.9, 2.2); pop(5.92, 0.35, 180)                                  # 냉장고 '쿵'
+sweep(5.92, 1400, 300, 0.28, 0.1); boom(6.2, 0.95, 50, 0.9, 2.2); pop(6.22, 0.35, 180)   # 냉장고 낙하·'쿵'
 for k in range(3): pop(7.0 + k * 0.12, 0.07, 1400 + k * 200)                        # 냉장고 문 달그락
 whoosh(8.63, 0.2, 0.1, seed=17)
-sweep(9.95, 300, 120, 0.4, 0.15); quack(10.0, 0.28); boom(10.35, 0.6, 70, 0.6, 1.4)  # 오리 등장·착지
+sweep(9.65, 1200, 300, 0.35, 0.1); boom(10.0, 0.7, 70, 0.6, 1.4); quack(10.15, 0.28)  # 오리 낙하·착지·'꽥'
 whoosh(10.9, 0.25, 0.08, seed=18)                                                    # 고개 젓기
 whoosh(11.58, 0.25, 0.15, seed=19)
-sweep(11.62, 2200, 300, 0.38, 0.14)                                                  # 회전목마 낙하
+sweep(11.65, 2200, 300, 0.35, 0.14)                                                  # 회전목마 낙하
 boom(12.0, 1.0, 45, 1.0, 2.6); rumble(12.0, 0.8, 0.35, 44); twinkle(12.2)            # 회전목마 '쾅' + 오르골
 whoosh(13.83, 0.2, 0.1, seed=21)
 whoosh(16.68, 0.2, 0.1, seed=22)
@@ -124,7 +131,7 @@ hero = np.zeros(N, np.float32)
 def gate(x, a, b, f=0.08):
     i0, i1 = int(a*SR), int(b*SR); k = int(f*SR)
     x[i0-k:i0] *= np.linspace(1, 0, k); x[i0:i1] = 0
-gate(bgm, 0.8, 1.0, 0.04)
+gate(bgm, 1.2, 1.45, 0.04)
 gate(bgm, 16.0, 16.9, 0.12)
 i0, i1 = int(15.95*SR), int(16.92*SR); n = i1 - i0
 rt = lowpass(noise(n, 77), 0.05) * 0.05 + np.sin(2*np.pi*110*np.arange(n)/SR) * 0.02
@@ -141,7 +148,7 @@ k = int(SR * 0.06); duck = np.convolve(duck, np.ones(k) / k, mode='same').astype
 bgm *= duck
 sduck = 1 - (1 - duck) / 0.7 * 0.55   # 내레이션 구간 효과음 약하게
 sfx *= sduck
-mix = vo * 1.0 + bgm * 0.8 + sfx * 0.6 + hero * 0.75
+mix = vo * 1.0 + bgm * 0.8 + sfx * 0.6 + hero * 0.75 + big * 0.27
 mix /= np.abs(mix).max() / 0.89
 fo = int(SR * 0.5); mix[-fo:] *= np.linspace(1, 0, fo)
 wavfile.write(sys.argv[2], SR, (mix * 32767).astype(np.int16))
