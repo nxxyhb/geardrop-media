@@ -120,10 +120,10 @@ function person(who, B, o, hands) {
       const b = Math.sqrt(Math.max(0, seg * seg - (L / 2) * (L / 2)));
       const el = v3.add(v3.lerp(sh, h.p, 0.5), v3.mul(out, b));
       limbL(Bb, sh, el, 0.14, o.shirt); limbL(Bb, el, h.p, 0.14, o.shirt);
-      D(m.sphere, M4.chain(Bb, M4.T(el[0], el[1], el[2]), M4.S(0.07)), o.shirt, { spec: 0.4 });
+      D(m.sphere, M4.chain(Bb, M4.T(el[0], el[1], el[2]), M4.S(0.145)), o.shirt, { spec: 0.4 });
       D(m.sphere, M4.chain(Bb, M4.T(h.p[0], h.p[1], h.p[2]), M4.S(0.16)), o.shirt, { spec: 0.4 }); // 소매 끝
       const hd = v3.norm(v3.sub(h.p, el)); const hp = v3.add(h.p, v3.mul(hd, 0.1));
-      D(m.sphere, M4.chain(Bb, basis(hp, h.n || [0, 1, 0], h.f || [0, 0, 1], 1), M4.S(0.27, 0.15, 0.3)), SKIN, { spec: 0.3 });
+      D(m.sphere, M4.chain(Bb, basis(hp, h.n || [0, 1, 0], h.f || [0, 0, 1], 1), M4.S(0.27, 0.15, 0.3)), o.handCol || SKIN, { spec: o.handCol ? 0.1 : 0.3 });
       const LL = v3.len(v3.sub(h.p, sh)); if (LL > (window.__maxReach || 0)) window.__maxReach = LL;
     }
   }
@@ -151,8 +151,8 @@ function plate(B, full) {
   D(m.sphere, M4.chain(B, M4.T(0.06, 0.18, -0.05), M4.S(0.045, 0.03, 0.04)), '#ffc93c', { spec: 0.5 });
   for (let i = 0; i < 6; i++) D(m.sphere, M4.chain(B, M4.T((R() - 0.5) * 0.3, 0.14, (R() - 0.5) * 0.3), M4.S(0.025, 0.012, 0.025)), '#5fbf4a', { spec: 0.2 });
 }
-function steam(B, t, k) { // 김
-  for (let i = 0; i < 3; i++) { const u = ((t * 0.7 + i / 3) % 1); D(m.sphere, M4.chain(B, M4.T((i - 1) * 0.08 + Math.sin(u * 6 + i) * 0.03, 0.2 + u * 0.35, 0), M4.S(0.05 + u * 0.05)), '#ffffff', { alpha: 0.35 * (1 - u) * (k === undefined ? 1 : k), spec: 0, em: 0.6 }); }
+function steam(B, t, k) { // 김: 작게, 접시 바로 위(0.12~0.26)에서 사라짐 — 얼굴까지 안 올라감
+  for (let i = 0; i < 3; i++) { const u = ((t * 0.7 + i / 3) % 1); D(m.sphere, M4.chain(B, M4.T((i - 1) * 0.08 + Math.sin(u * 6 + i) * 0.02, 0.12 + u * 0.14, 0), M4.S(0.025 + u * 0.02)), '#ffffff', { alpha: 0.22 * (1 - u) * (k === undefined ? 1 : k), spec: 0, em: 0.6 }); }
 }
 function melon(p, s, sq) {
   sq = sq || 1;
@@ -252,7 +252,7 @@ function shopInt(o) {
   for (let i = 0; i < 3; i++) { const x = -0.9 + i * 0.9; D(m.quad, M4.chain(M4.T(x, 2.55, BACK + 0.01), M4.S(0.75, 0.55, 1)), ['#ffd36b', '#ff9e8a', '#a9e0b5'][i], { spec: 0.1, em: 0.25 });
     for (let k = 0; k < 3; k++) D(m.quad, M4.chain(M4.T(x, 2.7 - k * 0.15, BACK + 0.02), M4.S(0.5, 0.05, 1)), '#ffffff', { spec: 0, em: 0.3 }); }
   // 펜던트 조명
-  for (const [x, z] of [[-1.6, -0.6], [0, 0.3], [1.6, -0.6]]) { limbL(M4.I(), [x, CEIL, z], [x, 2.6, z], 0.03, '#555a66'); D(m.hemi, M4.chain(M4.T(x, 2.6, z), M4.RX(Math.PI), M4.S(0.5, 0.3, 0.5)), '#ffcf56', { spec: 0.5 }); sph([x, 2.52, z], 0.09, '#fff7d0', { em: 1, spec: 0 }); }
+  if (!(window.__t >= T_DUCK - 0.4)) for (const [x, z] of [[-1.6, -0.6], [0, 0.3], [1.6, -0.6]]) { limbL(M4.I(), [x, CEIL, z], [x, 2.6, z], 0.03, '#555a66'); D(m.hemi, M4.chain(M4.T(x, 2.6, z), M4.RX(Math.PI), M4.S(0.5, 0.3, 0.5)), '#ffcf56', { spec: 0.5 }); sph([x, 2.52, z], 0.09, '#fff7d0', { em: 1, spec: 0 }); }
   // 빈 테이블 (뒤)
   // 화분
   D(m.cyl, M4.chain(M4.T(3.8, 0.25, BACK + 0.5), M4.S(0.4, 0.5, 0.4)), '#d9774b', { spec: 0.2 }); sph([3.8, 0.75, BACK + 0.5], 0.35, '#69b866');
@@ -304,9 +304,9 @@ function things(t, o) {
 function setOpen(t) {
   shopInt();
   fridge([-0.72, 0, -0.9], 0.15, 1, 1);
-  shadow(1.0, 0, -0.2, 0.62, 0.3); melon([1.0, 0, -0.2], 1.55, 1);
+  shadow(0.82, 0, -0.2, 0.62, 0.3); melon([0.82, 0, -0.2], 1.55, 1);
   const MB = STAND(-0.05, 1.5, 0.05);
-  person('me', MB, { surprise: 1, mouth: 1.1, headPitch: -0.1, gazeX: 0.25, gazeY: 0.3 }, H_CHEEK);
+  person('me', MB, { surprise: 1, mouth: 1.1, headPitch: -0.1, gazeX: 0.25, gazeY: 0.3, handCol: '#e3b9a3' }, H_CHEEK);
 }
 const HOLD = (sg) => ({ n: [-sg, 0.4, 0], f: [0, 0, 1], out: [sg, -0.5, -0.2] });
 // 1.2~3.4 주문: 정면 투샷 (1.2~1.45 되감기)
@@ -341,10 +341,11 @@ function setRefuse(t) {
   const mh = [-1, 1].map((sg) => Object.assign({ p: toLocal(MB, W(PB, [0.33 * sg, 0.05, 0])) }, HOLD(sg)));
   person('me', MB, { sit: 1, surprise: 0.6, mouth: 0.6, headYaw: 0.3, gazeX: 0.7 }, mh);
   const FB = SEAT(FR_SEAT[0], FR_SEAT[1], FR_SEAT[2]);
-  const sh = t >= 4.4 && t < 5.0 ? Math.sin((t - 4.4) * 22) * 0.35 * Math.sin((t - 4.4) / 0.6 * Math.PI) : 0;
-  const wave = t >= 4.4 ? Math.sin((t - 4.4) * 16) * 0.07 : 0;
+  const sh = t >= 4.4 && t < 5.4 ? Math.sin((t - 4.4) * 20) * 0.55 * Math.sin((t - 4.4) / 1.0 * Math.PI) : 0;
+  const wave = t >= 4.4 ? Math.sin((t - 4.4) * 14) * 0.16 * (t < 5.6 ? 1 : 0.4) : 0;
   const talk = t >= 5.05 && t < 5.83 ? 0.4 + 0.3 * Math.abs(Math.sin((t - 5.05) * 16)) : 0.1;
-  const fh = t < 4.3 ? H_KNEE : [{ p: [-0.17 + wave, 1.1, 0.42], n: [0, 0.2, 1], f: [0, 1, 0], out: [-1, -0.6, 0] }, { p: [0.17 + wave, 1.1, 0.42], n: [0, 0.2, 1], f: [0, 1, 0], out: [1, -0.6, 0] }];
+  const up = smooth(4.1, 4.4, t); // 무릎 → 가슴 높이 앞으로 편 손바닥(입에서 멀리)
+  const fh = [-1, 1].map((sg, i) => ({ p: v3.lerp(H_KNEE[i].p, [0.58 * sg + wave, 0.92 - 0.06 * (1 - sg), 0.12 * sg], up), n: v3.lerp([0, 1, 0], [0, 0.15, 1], up), f: v3.lerp([0, 0, 1], [0, 1, 0], up), out: [sg, -0.6, 0] }));
   person('fr', FB, { sit: 1, mouth: talk, frown: t >= 4.4 ? 0.4 : 0, headYaw: -0.45 + sh, headPitch: 0.15, gazeX: -0.6 }, fh);
 }
 // 5.9~8.65 첫 큰 확장: 넓은 샷, 6.2 냉장고 '쿵' (가게 왼쪽 앞 빈자리, 인물에 안 가림)
@@ -404,35 +405,37 @@ function setPlead(t) {
   shopInt(); mainTable(); things(t);
   const PB = M4.T(PLATE_MID[0], PLATE_MID[1], PLATE_MID[2]); // 애원하며 접시를 테이블 가운데 쪽으로 내밀어 둠
   plate(PB, true); steam(PB, t);
-  const MB = M4.chain(SEAT(ME_SEAT[0], ME_SEAT[1], ME_SEAT[2]), M4.T(0, 0, 0.06), M4.RX(0.2));
+  const MB = SEAT(ME_SEAT[0], ME_SEAT[1], ME_SEAT[2]);
   const bob = Math.sin(t * 7) * 0.015;
-  person('me', MB, { sit: 1, sparkle: 1, mouth: 0.6, frown: 0.5, headYaw: 0.3, headPitch: 0.05, gazeX: 0.9 }, [-1, 1].map((sg) => ({ p: toLocal(MB, v3.add(PLEAD_H(sg), [0, bob, 0])), n: [0, 1, 0], f: [0.6, 0, 0.6], out: [sg, -0.3, 0] })));
+  person('me', MB, { sit: 1, sparkle: 1, mouth: 0.6, frown: 0.5, headYaw: -0.15, headPitch: -0.18, gazeX: 0.7, gazeY: 0.4 }, [-1, 1].map((sg) => ({ p: toLocal(MB, v3.add(PLEAD_H(sg), [0, bob, 0])), n: [0, 1, 0], f: [0.6, 0, 0.6], out: [sg, -0.3, 0] })));
   const FB = SEAT(FR_SEAT[0], FR_SEAT[1], FR_SEAT[2]);
   const tilt = Math.sin(t * 1.6) * 0.12;
-  person('fr', FB, { sit: 1, mouth: 0.1, headRoll: tilt, headPitch: -0.1, gazeY: 0.5, gazeX: 0.3 }, [{ p: [-0.13, 1.12, 0.36], n: [0, 1, 0.2], f: [0.5, 0, 1], out: [-1, -0.5, 0] }, { p: [0.13, 1.12, 0.36], n: [0, 1, 0.2], f: [-0.5, 0, 1], out: [1, -0.5, 0] }]);
+  const peek = smooth(15.3, 15.45, t) * (1 - smooth(15.75, 15.9, t)); // 접시로 시선이 잠깐
+  person('fr', FB, { sit: 1, mouth: 0.1, headRoll: tilt, headPitch: -0.22 + 0.25 * peek, headYaw: -0.1 - 0.35 * peek, gazeY: lerp(0.6, -0.5, peek), gazeX: lerp(0.3, -0.6, peek) }, [H_KNEE[0], { p: [0.22, 0.98, 0.46], n: [0, 1, 0], f: [-0.4, 0, 1], out: [1, -0.6, 0] }]); // 턱 아래·옆으로 떨어진 고민 손
 }
-// 16.7~18.4 반전: 친구가 몸을 숙여(정상 팔 길이) 접시를 자기 앞으로 멀리 끌어감. 내 두 손은 떼어 편 채 공중에 멈춤
-const PLATE_END = [0.42, TABLE.top, 0.72], PLATE_MID = [-0.2, TABLE.top, 0.66];
+// 16.7~18.4 반전(근접 투샷, 접시 중심): 나 왼쪽·친구 오른쪽이 마주 앉음(얼굴 3/4 카메라). 친구는 상체를 세운 채
+// 두 손으로 큰 접시 양옆(앞·뒤 테두리)을 잡고 16.9~17.6 화면을 가로질러 자기 앞으로 끌어감. 내 두 손은 떼어 편 손바닥으로 공중에 멈춤
+const PLATE_MID = [-0.2, TABLE.top, 0.66];
+const RV = { me: [-0.53, 0.42, 0.8], fr: [0.53, 0.42, -0.8], ps: [-0.14, 0.66], pe: [0.24, 0.66], ps_: 1.5 };
 function setRev(t) {
-  shopInt(); mainTable(); things(t);
-  const reach = smooth(16.72, T_GRAB, t), g = smooth(T_GRAB, T_GRAB + 0.55, t);
-  const lean = smooth(16.7, 16.85, t) * (1 - 0.7 * g);
-  // 친구: 의자에서 테이블 쪽으로 몸을 숙임
-  const FB0 = SEAT(FR_SEAT[0], FR_SEAT[1], FR_SEAT[2]);
-  const FB = M4.chain(FB0, M4.T(0, 0, 0.28 * lean), M4.RX(0.45 * lean));
-  const PP = v3.lerp(PLATE_MID, PLATE_END, g);
-  const PB = M4.T(PP[0], PP[1], PP[2]);
-  plate(PB, true); steam(PB, t);
-  // 손: 접시 양옆(앞·뒤 테두리)을 손바닥으로 감싸 끌기 — 접시가 손을 따라옴
-  const fh = [-1, 1].map((sg, i) => { const grip = toLocal(FB, W(PB, [0.2, 0.05, 0.27 * sg])); return { p: v3.lerp(H_KNEE[i].p, grip, reach), n: [0, 0.6, -0.8 * sg], f: [-1, 0, 0], out: [sg, -0.4, -0.3] }; });
+  shopInt(); table(TABLE.x, TABLE.z, TABLE.w, TABLE.d); things(t);
+  stool(RV.me[0], RV.me[1], '#ff9fb4'); stool(RV.fr[0], RV.fr[1], '#9fc7ff');
+  const reach = smooth(16.75, T_GRAB, t), g = smooth(T_GRAB, 17.6, t);
+  const lean = 0.06 * reach * (1 - g) - 0.06 * g;
+  const FB = M4.chain(SEAT(RV.fr[0], RV.fr[1], RV.fr[2]), M4.T(0, 0, lean), M4.RX(lean));
+  const px = lerp(RV.ps[0], RV.pe[0], g);
+  const PB = M4.chain(M4.T(px, TABLE.top, RV.ps[1]), M4.S(RV.ps_));
+  plate(PB, true); steam(PB, t, 0.7);
+  ACT.plate = PB;
+  // 손바닥으로 접시 테두리 앞·뒤를 감쌈(접시는 손을 따라옴)
+  const fh = [-1, 1].map((sg, i) => { const grip = toLocal(FB, W(PB, [0.24, 0.05, 0.22 * sg])); return { p: v3.lerp(H_KNEE[i].p, grip, reach), n: [0, 0.5, 0], f: [0, 0, 1], out: [sg, -0.5, -0.2] }; });
   const talk = t >= T_GRAB && t < 18.06 ? 0.35 + 0.3 * Math.abs(Math.sin((t - T_GRAB) * 15)) : 0.15;
-  person('fr', FB, { sit: 1, smileEyes: 1, mouth: talk, headYaw: -0.25, headPitch: 0.05 - 0.2 * lean }, fh);
-  // 나: 접시를 잡고 있던 손을 떼고, 편 손바닥 그대로 공중에 멈춤
-  const MB = SEAT(ME_SEAT[0], ME_SEAT[1], ME_SEAT[2]);
-  const P0 = M4.T(PLATE_MID[0], PLATE_MID[1], PLATE_MID[2]);
-  const fr = smooth(T_GRAB - 0.05, T_GRAB + 0.25, t);
-  const mh = [-1, 1].map((sg) => { const a = toLocal(MB, PLEAD_H(sg)); const b = toLocal(MB, v3.add(PLEAD_H(sg), [-0.08, 0.3, 0.05])); return { p: v3.lerp(a, b, fr), n: v3.lerp([-sg, 0.4, 0], [0, 0.3, 1], fr), f: [0, 1, 0], out: [sg, -0.5, -0.2] }; });
-  person('me', MB, { sit: 1, eyeDots: fr, mouth: 0.15 + 0.3 * (1 - fr), headYaw: 0.35, headPitch: 0.1, gazeX: 0.3 }, mh);
+  person('fr', FB, { sit: 1, smileEyes: t >= T_GRAB ? 1 : 0, mouth: talk, headYaw: 0.15, headPitch: -0.1 * reach }, fh);
+  // 나: 접시 양옆을 짚던 손 → 떼어 가슴 앞 공중에 편 손바닥(입에서 멀리)
+  const MB = SEAT(RV.me[0], RV.me[1], RV.me[2]);
+  const fr = smooth(T_GRAB - 0.05, T_GRAB + 0.3, t);
+  const mh = [-1, 1].map((sg) => { const a = [0.24 * sg, 0.8, 0.5]; const b = [0.56 * sg, 0.98, 0.26]; return { p: v3.lerp(a, b, fr), n: v3.norm(v3.lerp([0, 1, 0], [0, 0.1, 1], fr)), f: v3.lerp([0, 0, 1], [0, 1, 0], fr), out: [sg, -0.6, -0.1] }; });
+  person('me', MB, { sit: 1, eyeDots: fr, surprise: 0.3 * fr, mouth: 0.15 + 0.5 * fr, headYaw: -0.1, headPitch: -0.05, gazeX: 0.5 * (1 - fr) }, mh);
 }
 // 18.4~19.9 엔딩: 친구 오른쪽 앞(접시 안고 흡족), 나는 왼쪽 뒤 허탈 — 두 얼굴 다 보임
 function setEnd(t) {
@@ -440,10 +443,10 @@ function setEnd(t) {
   const FB = SEAT(0.35, 1.95, -0.15);
   stool(0.35, 1.95, '#9fc7ff');
   const PB = M4.chain(FB, M4.T(0, 0.95, 0.42), M4.RX(0.25));
-  plate(PB, true); steam(PB, t);
+  plate(PB, true);
   person('fr', FB, { sit: 1, smileEyes: 1, mouth: 0.25, headRoll: 0.08 * Math.sin(t * 3), headYaw: 0.1 }, H_CARRY.map((h) => Object.assign({}, h, { p: [h.p[0], h.p[1], 0.42] })));
   stool(-0.75, 0.9, '#ff9fb4'); const MB = SEAT(-0.75, 0.9, 0.3);
-  person('me', MB, { sit: 1, eyeDots: 1, mouth: 0.05, frown: 0.6, headYaw: 0.35, headPitch: 0.1, headRoll: 0.08, gazeX: 1 }, H_KNEE);
+  person('me', MB, { sit: 1, eyeDots: 1, mouth: 0, frown: 0.6, headYaw: 0.35, headPitch: 0.1, headRoll: 0.08, gazeX: 1 }, H_KNEE);
 }
 
 // ---------------- camera ----------------
@@ -451,11 +454,11 @@ const SHOTS = [
   { t0: 0, w: 6, target: (t) => ({ pos: [0.0, 1.0, 5.6 - t * 0.2], look: [-0.1, 1.75, -0.3], fov: 56 }) },
   { t0: 1.2, w: 7, target: (t) => ({ pos: [0.02, 2.6, 7.2 - (t - 1.2) * 0.08], look: [0.06, 1.25, 0.2], fov: 48 }) },
   { t0: 3.4, w: 6, target: (t) => ({ pos: [0.1, 3.3, 7.0 - (t - 3.4) * 0.06], look: [0.05, 1.05, 0.2], fov: 48 }) },
-  { t0: 5.9, w: 4, snap: true, target: (t) => ({ pos: [0.0, 3.4, 10.4 - (t - 5.9) * 0.12], look: [-0.05, 1.55, -0.9], fov: 34 }) },
-  { t0: 8.65, w: 4, snap: true, target: (t) => ({ pos: [1.55, 1.6, 7.9 - (t - 8.65) * 0.12], look: [1.55, 1.95, -1.5], fov: 42 }) },
-  { t0: 11.6, w: 4, snap: true, target: (t) => ({ pos: [0.0, 6.0, 24.5 - (t - 11.6) * 0.3], look: [0.0, 2.4, 9.0], fov: 52 }) },
-  { t0: 13.85, w: 6, target: (t) => ({ pos: [0.05, 2.5, 7.4 - (t - 13.85) * 0.1], look: [0.1, 1.2, 0.3], fov: 48 }) },
-  { t0: 16.7, w: 7, target: (t) => ({ pos: [0.1, 2.8, 7.0], look: [0.05, 1.1, 0.4], fov: 48 }) },
+  { t0: 5.9, w: 4, snap: true, target: (t) => ({ pos: [0.0, 3.4, 10.4 - (t - 5.9) * 0.12], look: [-0.05, 1.0, -0.9], fov: 34 }) },
+  { t0: 8.65, w: 4, snap: true, target: (t) => ({ pos: [1.55, 1.6, 7.9 - (t - 8.65) * 0.12], look: [1.55, 1.6, -1.5], fov: 42 }) },
+  { t0: 11.6, w: 4, snap: true, target: (t) => ({ pos: [0.0, 6.0, 24.5 - (t - 11.6) * 0.3], look: [0.0, 0.45, 9.0], fov: 52 }) },
+  { t0: 13.85, w: 6, target: (t) => ({ pos: [0.03, 1.9, 8.0 - (t - 13.85) * 0.08], look: [-0.015, 1.22, 0.3], fov: 44 }) },
+  { t0: 16.7, w: 9, snap: true, target: (t) => ({ pos: [0.0, 2.3, 6.8 - (t - 16.7) * 0.1], look: [0.04, 1.6, 0.4], fov: 41 }) },
   { t0: 18.4, w: 5, target: (t) => ({ pos: [0.0, 1.8, 6.6 - (t - 18.4) * 0.15], look: [-0.1, 1.35, 0.9], fov: 48 }) },
 ];
 const SHAKES = [[T_MELON, 0.07], [T_FRIDGE, 0.12], [T_DUCK, 0.1], [T_CAR, 0.14], [T_GRAB, 0.03]];
@@ -509,7 +512,7 @@ function hud(t) {
 window.DURATION = DURATION;
 window.proj = (p) => { const v = window.__vp; const x = v[0] * p[0] + v[4] * p[1] + v[8] * p[2] + v[12], y = v[1] * p[0] + v[5] * p[1] + v[9] * p[2] + v[13], w = v[3] * p[0] + v[7] * p[1] + v[11] * p[2] + v[15]; return [+((x / w * 0.5 + 0.5) * 540).toFixed(0), +((0.5 - y / w * 0.5) * 960).toFixed(0), w]; };
 window.renderAt = function (t) {
-  const sc = sceneAt(t);
+  const sc = sceneAt(t); window.__t = t;
   let cam = window.CAM_OVERRIDE || springCamera(SHOTS, t, shakeAt(t));
   const cur = SHOTS.filter((S) => S.t0 <= t).pop(), sk = shakeAt(t);
   if (!window.CAM_OVERRIDE && cur && cur.snap && sk) cam = Object.assign({}, cam, { pos: cam.pos.map((v, k) => v + sk[k] * 1.5), look: cam.look.map((v, k) => v + sk[k]) });
