@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>만약에 EP10 아무거나 하면 진짜 아무거나 나온다면</title>
+<link rel="stylesheet" href="../../engine/hud.css">
+<style>
+  /* concept 1080 좌표 → CSS(÷2): 제목 y250~390 → 125~195 · 말풍선 y450~560 → 225~280 · 팝 y420~600 → 210~300 · 자막 640 */
+  #titleRow{top:126px;}
+  #title{font-size:25px;line-height:1.3;}
+  #bubRow{top:226px;}
+  #bub{position:relative;display:inline-block;font-size:28px;line-height:1.2;color:#1d1d26;background:#fff;border:3px solid #1d1d26;border-radius:22px;padding:6px 20px 9px;white-space:nowrap;transform-origin:center bottom;box-shadow:0 5px 12px rgba(0,0,0,.28);}
+  #bub:after{content:'';position:absolute;left:50%;bottom:-15px;margin-left:-11px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:15px solid #1d1d26;}
+  #popRow{top:214px;}
+  #pop{font-size:33px;line-height:1.2;color:#fff;-webkit-text-stroke:7px #111;paint-order:stroke fill;white-space:nowrap;}
+  #pop .y{color:#ffe14d;}
+  #rew{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.14) 0 3px,rgba(0,0,0,0) 3px 9px);}
+  #endRow{top:120px;}
+  #end{width:300px;}
+  #end .card{padding:10px 10px 10px;}
+  #end .ep{font-size:22px;}
+  #end .share{font-size:24px;line-height:1.3;margin-top:8px;}
+  #end .next{font-size:16px;margin-top:8px;color:#fff;}
+  body.hudonly, body.hudonly #stage{background:transparent !important;}
+  body.hudonly canvas{visibility:hidden;}
+</style></head>
+<body><div id="stage">
+<canvas id="c" width="1080" height="1920"></canvas>
+<div id="rew"></div>
+<div class="row" id="badgeRow"><div class="in"><span id="badge" class="t">만약에 EP10</span></div></div>
+<div class="row" id="titleRow"><div class="in t" id="title">만약 '아무거나' 하면<br><span class="y">진짜 아무거나 나온다면?</span></div></div>
+<div class="row" id="bubRow"><div class="in"><span class="t" id="bub">아무거나~</span></div></div>
+<div class="row" id="popRow"><div class="in t" id="pop">난 네 거<br><span class="y">먹을래~</span></div></div>
+<div class="row" id="subRow"><div class="in t" id="sub"></div></div>
+<div class="row" id="endRow"><div class="in" id="end"><div class="card"><div class="ep t">만약에 EP10</div><div class="share t">맨날 '아무거나' 하는<br>친구한테 보내기</div><div class="next t">다음 만약에는 월요일 저녁 7시</div></div></div></div>
+<div id="flash"></div>
+</div>
+<script src="../../engine/engine.js"></script>
+<script>
+'use strict';
+const { M4, rng, clamp, lerp, smooth, easeOutBack, springCamera, drawCharacter, basis, fitText } = ME;
+const E = MiniEngine(document.getElementById('c'));
+const m = E.meshes, D = (...a) => E.draw(...a);
+const DURATION = 19.9;
+const $ = (id) => document.getElementById(id);
+if (/hudonly/.test(location.search)) document.body.classList.add('hudonly');
+const v3 = { add: (a, b) => a.map((x, k) => x + b[k]), sub: (a, b) => a.map((x, k) => x - b[k]), mul: (a, s) => a.map((x) => x * s), len: (a) => Math.hypot(a[0], a[1], a[2]), lerp: (a, b, u) => a.map((x, k) => x + (b[k] - x) * u), norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return a.map(x => x / l); } };
+const SKIN = '#f3cdb8';
+const ME_O = { shirt: '#ffc93c', noPocket: true, pants: '#5c6b8c', hood: true };            // 나: 노란 후드티, 단발
+const FR_O = { shirt: '#5ccf7a', noPocket: true, pants: '#3b4a5a', hood: true, hair: 'short' }; // 친구: 초록 후드티
+let ACT = { heads: [] };
+
+// ---------------- timeline (concept #2 비트 시트) ----------------
+const CUTS = [0.8, 3.4, 5.9, 8.65, 11.6, 13.85, 16.7, 18.4];
+function sceneAt(t) {
+  if (t < 0.8) return 'open';
+  if (t < 3.4) return 'order';
+  if (t < 5.9) return 'refuse';
+  if (t < 8.65) return 'wide';
+  if (t < 11.6) return 'duck';
+  if (t < 13.85) return 'outside';
+  if (t < 16.7) return 'plead';
+  if (t < 18.4) return 'rev';
+  return 'end';
+}
+const T_PLATE = 1.0, T_MENU = 1.6, T_MELON = 2.4, T_FRIDGE = 5.9, T_DUCK = 10.0, T_CAR = 12.0, T_GRAB = 16.9;
+
+// ---------------- textures ----------------
+const tex = (w, h, fn, rep) => E.texture(fn, w, h, rep);
+const TX = {
+  tile: tex(256, 256, (c, w, h) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { c.fillStyle = (x + y) % 2 ? '#f4e9d8' : '#e9d9c2'; c.fillRect(x * 64, y * 64, 64, 64); } }, true),
+  wall: tex(128, 128, (c, w, h) => { c.fillStyle = '#fff3e2'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffe7c9'; c.fillRect(0, 88, w, 40); c.fillStyle = '#f2c99a'; c.fillRect(0, 86, w, 4); }, true),
+  melon: tex(256, 128, (c, w, h) => { c.fillStyle = '#3f9b3c'; c.fillRect(0, 0, w, h); c.fillStyle = '#1f5f22'; for (let i = 0; i < 12; i++) { c.beginPath(); const x0 = i * w / 12; c.moveTo(x0, 0); for (let y = 0; y <= h; y += 8) c.lineTo(x0 + 6 + Math.sin(y * 0.4 + i) * 4, y); for (let y = h; y >= 0; y -= 8) c.lineTo(x0 - 2 + Math.sin(y * 0.4 + i) * 4, y); c.fill(); } }, true),
+  road: tex(256, 256, (c, w, h) => { c.fillStyle = '#7d8290'; c.fillRect(0, 0, w, h); const R = rng(4); for (let i = 0; i < 300; i++) { c.fillStyle = R() < 0.5 ? '#767b88' : '#858a97'; c.fillRect(R() * w, R() * h, 4, 4); } }, true),
+  walk: tex(128, 128, (c, w, h) => { c.fillStyle = '#d9d2c6'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9c1b3'; c.fillRect(0, 0, w, 3); c.fillRect(0, 0, 3, h); }, true),
+  roof: tex(256, 64, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#ff5d73'; c.fillRect(i * 16, 0, 16, h); } }, true),
+  awn: tex(128, 64, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#ff8a3c'; c.fillRect(i * 16, 0, 16, h); } }, true),
+};
+
+// ---------------- helpers ----------------
+const W = (B, p) => M4.apply(B, p);
+function sph(p, r, col, o) { D(m.sphere, M4.chain(M4.T(p[0], p[1], p[2]), M4.S(r)), col, o || { spec: 0.35 }); }
+function box(p, s, col, o, rotY) { D(m.box, M4.chain(M4.T(p[0], p[1], p[2]), M4.RY(rotY || 0), M4.S(s[0], s[1], s[2])), col, o || { spec: 0.2 }); }
+function boxM(B, p, s, col, o) { D(m.box, M4.chain(B, M4.T(p[0], p[1], p[2]), M4.S(s[0], s[1], s[2])), col, o || { spec: 0.2 }); }
+function limbL(B, a, b, r, col) { const d = v3.sub(b, a), L = v3.len(d); if (L < 1e-4) return; D(m.cyl, M4.chain(B, basis(v3.lerp(a, b, 0.5), d, [0.31, 0.17, 1], 1), M4.S(r, L, r)), col, { spec: 0.4 }); }
+function puff(c, t, t0, n, R0, seed, col, dur) {
+  const u = (t - t0) / (dur || 0.8); if (u < 0 || u > 1) return; const r = rng(seed);
+  for (let i = 0; i < n; i++) { const a = r() * 6.283, sp = 0.6 + r() * 0.8, rr = R0 * (0.25 + 0.75 * smooth(0, 0.6, u)) * sp;
+    sph([c[0] + Math.cos(a) * rr, c[1] + 0.1 + r() * 0.3 * u * R0, c[2] + Math.sin(a) * rr * 0.6], (0.3 + r() * 0.3) * (1 - u * 0.6) * R0 * 0.35, col || '#f6efe6', { alpha: 0.75 * (1 - u), spec: 0, em: 0.3 }); }
+}
+function stars(c, t, t0, n, R0, seed) {
+  const u = (t - t0) / 0.6; if (u < 0 || u > 1) return; const r = rng(seed);
+  for (let i = 0; i < n; i++) { const a = r() * 6.283, rr = R0 * (0.3 + u * (0.6 + r() * 0.5));
+    sph([c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr * 0.8, c[2] + 0.1], R0 * 0.07 * (1 - u) + 0.01, '#fff3a0', { em: 1, spec: 0, alpha: 1 - u }); }
+}
+function invRigid(B) {
+  const s2 = B[0] * B[0] + B[1] * B[1] + B[2] * B[2];
+  const R = M4.I();
+  for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) R[c * 4 + r] = B[r * 4 + c] / s2;
+  const t = [B[12], B[13], B[14]];
+  for (let r = 0; r < 3; r++) R[12 + r] = -(R[r] * t[0] + R[4 + r] * t[1] + R[8 + r] * t[2]);
+  return R;
+}
+// 착지 높이: t0 에 바닥(0)에 닿음. 이전엔 h 위, 착지 뒤 작은 튐 + 눌림
+function dropY(t, t0, h, dur) { if (t < t0) { const u = clamp((t0 - t) / dur, 0, 1); return h * u * u; } const d = t - t0; return Math.max(0, Math.sin(d * 14) * 0.08 * h * Math.exp(-d * 9)); }
+function squash(t, t0) { const d = t - t0; if (d < 0) return 1; return 1 - 0.18 * Math.sin(Math.min(1, d / 0.22) * Math.PI) * Math.exp(-d * 4); }
+
+// ---------------- 사람 ----------------
+// hands: [{p, n, f, round, out}] 로컬. 캐릭터는 +z를 봄, 어깨 (±0.3, 1.02, 0). 손은 모두 편 손바닥(손가락 없음)
+function person(who, B, o, hands) {
+  o = Object.assign({}, who === 'fr' ? FR_O : ME_O, o || {});
+  if (hands) o.noArms = true;
+  const Hd = drawCharacter(E, B, o);
+  const sc = Math.hypot(B[0], B[1], B[2]);
+  if (hands) {
+    const Bb = M4.mul(B, M4.RY(o.bodyYaw || 0));
+    for (let i = 0; i < 2; i++) {
+      const s = i ? 1 : -1, h = hands[i]; if (!h) continue;
+      const sh = [0.3 * s, 1.02, 0];
+      const L = v3.len(v3.sub(h.p, sh)), seg = 0.32;
+      const out = v3.norm(h.out || [0.6 * s, -0.4, -0.3]);
+      const b = Math.sqrt(Math.max(0, seg * seg - (L / 2) * (L / 2)));
+      const el = v3.add(v3.lerp(sh, h.p, 0.5), v3.mul(out, b));
+      limbL(Bb, sh, el, 0.14, o.shirt); limbL(Bb, el, h.p, 0.14, o.shirt);
+      D(m.sphere, M4.chain(Bb, M4.T(el[0], el[1], el[2]), M4.S(0.07)), o.shirt, { spec: 0.4 });
+      D(m.sphere, M4.chain(Bb, basis(h.p, h.n || [0, 1, 0], h.f || [0, 0, 1], 1), M4.S(0.19, 0.08, 0.21)), SKIN, { spec: 0.3 });
+    }
+  }
+  ACT.heads.push({ who, p: W(Hd, [0, 0, 0]), r: 0.44 * sc });
+  return Hd;
+}
+const SEAT = (x, z, yaw, s) => M4.chain(M4.T(x, 0, z), M4.S(s || 1), M4.RY(yaw || 0)); // 의자(좌판 0.46)에 앉은 기준
+const STAND = (x, z, yaw, s) => M4.chain(M4.T(x, 0, z), M4.S(s || 1), M4.RY(yaw || 0));
+const toLocal = (B, pw) => M4.apply(invRigid(B), pw);
+// 손 프리셋(로컬)
+const H_KNEE = [{ p: [-0.2, 0.62, 0.38], n: [0, 1, 0], f: [0, 0, 1] }, { p: [0.2, 0.62, 0.38], n: [0, 1, 0], f: [0, 0, 1] }];
+const H_CHEEK = [{ p: [-0.5, 1.36, 0.16], n: [1, 0, 0.2], f: [0, 1, 0], out: [-1, -0.7, 0] }, { p: [0.5, 1.36, 0.16], n: [-1, 0, 0.2], f: [0, 1, 0], out: [1, -0.7, 0] }];
+
+// ---------------- 소품 ----------------
+// 떡볶이 접시 (로컬 원점 = 접시 바닥 중심)
+function plate(B, full) {
+  D(m.cyl, M4.chain(B, M4.T(0, 0.025, 0), M4.S(0.62, 0.05, 0.62)), '#ffffff', { spec: 0.6 });
+  D(m.cyl, M4.chain(B, M4.T(0, 0.055, 0), M4.S(0.5, 0.02, 0.5)), '#f6f2ec', { spec: 0.4 });
+  if (!full) return;
+  D(m.sphere, M4.chain(B, M4.T(0, 0.07, 0), M4.S(0.46, 0.07, 0.46)), '#e2452f', { spec: 0.7 });
+  const R = rng(5);
+  for (let i = 0; i < 11; i++) { const a = R() * 6.283, r = 0.04 + R() * 0.14; D(m.cyl, M4.chain(B, M4.T(Math.cos(a) * r, 0.11 + R() * 0.03, Math.sin(a) * r), M4.RY(R() * 3), M4.RZ(Math.PI / 2), M4.S(0.07, 0.16, 0.07)), '#f05a3c', { spec: 0.8 }); }
+  for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.4; D(m.box, M4.chain(B, M4.T(Math.cos(a) * 0.12, 0.12, Math.sin(a) * 0.12), M4.RY(a), M4.RZ(0.3), M4.S(0.12, 0.02, 0.08)), '#f2c27a', { spec: 0.4 }); }
+  D(m.sphere, M4.chain(B, M4.T(0.06, 0.14, -0.05), M4.S(0.09, 0.07, 0.07)), '#ffffff', { spec: 0.5 });
+  D(m.sphere, M4.chain(B, M4.T(0.06, 0.18, -0.05), M4.S(0.045, 0.03, 0.04)), '#ffc93c', { spec: 0.5 });
+  for (let i = 0; i < 6; i++) D(m.sphere, M4.chain(B, M4.T((R() - 0.5) * 0.3, 0.14, (R() - 0.5) * 0.3), M4.S(0.025, 0.012, 0.025)), '#5fbf4a', { spec: 0.2 });
+}
+function steam(B, t, k) { // 김
+  for (let i = 0; i < 3; i++) { const u = ((t * 0.7 + i / 3) % 1); D(m.sphere, M4.chain(B, M4.T((i - 1) * 0.08 + Math.sin(u * 6 + i) * 0.03, 0.2 + u * 0.35, 0), M4.S(0.05 + u * 0.05)), '#ffffff', { alpha: 0.35 * (1 - u) * (k === undefined ? 1 : k), spec: 0, em: 0.6 }); }
+}
+function melon(p, s, sq) {
+  sq = sq || 1;
+  D(m.sphere, M4.chain(M4.T(p[0], p[1] + 0.36 * s * sq, p[2]), M4.RZ(0.15), M4.S(0.37 * s / Math.sqrt(sq), 0.36 * s * sq, 0.37 * s / Math.sqrt(sq))), '#ffffff', { tex: TX.melon, spec: 0.55 });
+  D(m.cyl, M4.chain(M4.T(p[0] - 0.05 * s, p[1] + 0.74 * s * sq, p[2]), M4.RZ(0.3), M4.S(0.04 * s, 0.1 * s, 0.04 * s)), '#7a5a2a');
+}
+// 메뉴판 (책: 열림 open 0..1). B 원점 = 책등 아래. 페이지 0.3 x 0.42
+function menu(B, open) {
+  const a = open * 1.25;
+  for (const s of [-1, 1]) {
+    const P = M4.chain(B, M4.RY(s * (Math.PI / 2 - a / 2) * 0 + s * a / 2), M4.T(0.15 * s, 0.21, 0));
+    D(m.box, M4.chain(P, M4.S(0.3, 0.42, 0.02)), '#c8452f', { spec: 0.3 });
+    D(m.box, M4.chain(P, M4.T(0, 0, 0.012), M4.S(0.26, 0.38, 0.005)), '#fff6e6', { spec: 0.1 });
+    for (let k = 0; k < 4; k++) D(m.box, M4.chain(P, M4.T(0, 0.12 - k * 0.075, 0.016), M4.S(0.18, 0.025, 0.004)), k % 2 ? '#e9b8a6' : '#d7c4b4', { spec: 0 });
+  }
+}
+function fridge(p, yaw, sq) {
+  sq = sq || 1;
+  const B = M4.chain(M4.T(p[0], p[1], p[2]), M4.RY(yaw), M4.S(1.25), M4.S(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)));
+  boxM(B, [0, 1.05, 0], [1.05, 2.1, 0.8], '#e9f1f6', { spec: 0.7 });
+  boxM(B, [0, 1.35, 0.405], [1.0, 0.025, 0.01], '#b8c4cc');
+  boxM(B, [0.03, 1.05, 0.406], [0.02, 2.0, 0.01], '#c8d2d8');
+  for (const s of [-1, 1]) { boxM(B, [0.1 * s, 1.7, 0.43], [0.04, 0.4, 0.05], '#9aa6ae', { spec: 0.8 }); boxM(B, [0.1 * s, 0.9, 0.43], [0.04, 0.5, 0.05], '#9aa6ae', { spec: 0.8 }); }
+  boxM(B, [-0.3, 1.82, 0.41], [0.16, 0.12, 0.01], '#ffb3c1', { spec: 0.2, em: 0.2 }); // 자석 메모
+}
+// 대형 고무 오리 (로컬 높이 3.1, +z를 봄)
+function duck(p, yaw, s, sq) {
+  sq = sq || 1;
+  const B = M4.chain(M4.T(p[0], p[1], p[2]), M4.RY(yaw), M4.S(s / Math.sqrt(sq), s * sq, s / Math.sqrt(sq)));
+  D(m.sphere, M4.chain(B, M4.T(0, 0.95, -0.1), M4.S(1.2, 0.95, 1.35)), '#ffd93b', { spec: 0.7 });
+  D(m.sphere, M4.chain(B, M4.T(0, 1.55, -1.25), M4.RX(-0.6), M4.S(0.45, 0.25, 0.4)), '#ffd93b', { spec: 0.7 }); // 꼬리
+  for (const k of [-1, 1]) D(m.sphere, M4.chain(B, M4.T(1.05 * k, 1.05, -0.2), M4.S(0.25, 0.45, 0.8)), '#ffcf2a', { spec: 0.6 }); // 날개
+  D(m.sphere, M4.chain(B, M4.T(0, 2.35, 0.55), M4.S(0.75)), '#ffd93b', { spec: 0.7 });
+  D(m.sphere, M4.chain(B, M4.T(0, 2.2, 1.25), M4.S(0.42, 0.14, 0.32)), '#ff8a1f', { spec: 0.6 });
+  for (const k of [-1, 1]) { D(m.sphere, M4.chain(B, M4.T(0.3 * k, 2.55, 1.1), M4.S(0.13, 0.17, 0.08)), '#141418', { spec: 0.9 }); D(m.sphere, M4.chain(B, M4.T(0.27 * k, 2.6, 1.16), M4.S(0.04)), '#ffffff', { em: 1, spec: 0 }); }
+}
+// 회전목마 (반지름 3.1, 높이 ~5.2)
+function carousel(p, rot, sq) {
+  sq = sq || 1;
+  const B = M4.chain(M4.T(p[0], p[1], p[2]), M4.S(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)), M4.RY(rot));
+  D(m.cyl, M4.chain(B, M4.T(0, 0.22, 0), M4.S(6.4, 0.44, 6.4)), '#ffb3c6', { spec: 0.4 });
+  D(m.cyl, M4.chain(B, M4.T(0, 0.46, 0), M4.S(6.0, 0.06, 6.0)), '#fff1d6', { spec: 0.3 });
+  D(m.cyl, M4.chain(B, M4.T(0, 1.9, 0), M4.S(1.4, 2.9, 1.4)), '#ffe08a', { spec: 0.5 });
+  const cols = ['#ffffff', '#ffd1dc', '#cfe6ff', '#ffffff', '#fff0b3', '#d9f5d0'];
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * 6.283, x = Math.sin(a) * 2.3, z = Math.cos(a) * 2.3, bob = Math.sin(rot * 3 + i * 1.7) * 0.15;
+    D(m.cyl, M4.chain(B, M4.T(x, 1.85, z), M4.S(0.09, 2.8, 0.09)), '#e7b53c', { spec: 0.8 });
+    const H = M4.chain(B, M4.T(x, 1.35 + bob, z), M4.RY(a + Math.PI / 2));
+    D(m.sphere, M4.chain(H, M4.S(0.5, 0.3, 0.24)), cols[i], { spec: 0.5 });
+    D(m.sphere, M4.chain(H, M4.T(0.45, 0.32, 0), M4.RZ(-0.5), M4.S(0.22, 0.14, 0.13)), cols[i], { spec: 0.5 });
+    D(m.sphere, M4.chain(H, M4.T(0.33, 0.25, 0), M4.S(0.11, 0.2, 0.1)), cols[i], { spec: 0.5 });
+    D(m.sphere, M4.chain(H, M4.T(0.25, 0.38, 0), M4.S(0.14, 0.05, 0.08)), '#ff6b81', { spec: 0.3 });
+    for (const k of [-1, 1]) D(m.cyl, M4.chain(H, M4.T(0.22 * k, -0.38, 0), M4.S(0.06, 0.4, 0.06)), cols[i], { spec: 0.4 });
+  }
+  D(m.cone, M4.chain(B, M4.T(0, 4.25, 0), M4.S(7.2, 1.7, 7.2)), '#ffffff', { tex: TX.roof, tr: [2, 1], spec: 0.4 });
+  for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; D(m.sphere, M4.chain(B, M4.T(Math.sin(a) * 3.5, 3.35, Math.cos(a) * 3.5), M4.S(0.3, 0.22, 0.3)), i % 2 ? '#ff5d73' : '#ffffff', { spec: 0.4 }); }
+  D(m.sphere, M4.chain(B, M4.T(0, 5.25, 0), M4.S(0.3)), '#ffd24a', { spec: 0.9, em: 0.3 });
+}
+
+// ---------------- 분식집 ----------------
+const CEIL = 3.2, BACK = -3.2, SIDE = 4.4, FRONT = 4.2;
+const TABLE = { x: 0, z: 0.3, top: 0.76, w: 1.15, d: 0.9 };
+const ME_SEAT = [-0.82, 0.3, 0.6], FR_SEAT = [0.82, 0.3, -0.6];
+const MELON_P = [0.22, TABLE.top, -0.05];
+const FRIDGE_P = [-1.35, 0, -1.5], FRIDGE_YAW = 0.25;
+const DUCK_P = [2.45, 0, -1.0], DUCK_YAW = -0.55;
+const CAR_P = [-4.8, 0, 12.5];
+const DUCKME = [0.1, -0.4, 0.2];
+function table(x, z, w, d) {
+  box([x, TABLE.top - 0.03, z], [w, 0.06, d], '#f7f3ec', { spec: 0.4 });
+  box([x, TABLE.top - 0.075, z], [w - 0.06, 0.03, d - 0.06], '#d9a066');
+  D(m.cyl, M4.chain(M4.T(x, (TABLE.top - 0.1) / 2, z), M4.S(0.12, TABLE.top - 0.1, 0.12)), '#6a6f7a', { spec: 0.6 });
+  D(m.cyl, M4.chain(M4.T(x, 0.02, z), M4.S(0.6, 0.04, 0.6)), '#6a6f7a', { spec: 0.6 });
+}
+function stool(x, z, col) {
+  D(m.cyl, M4.chain(M4.T(x, 0.43, z), M4.S(0.55, 0.06, 0.55)), col, { spec: 0.4 });
+  D(m.cyl, M4.chain(M4.T(x, 0.2, z), M4.S(0.07, 0.4, 0.07)), '#6a6f7a', { spec: 0.6 });
+}
+function shopInt(o) {
+  o = o || {};
+  D(m.box, M4.chain(M4.T(0, -0.05, 2), M4.S(SIDE * 2, 0.1, 12.4)), '#ffffff', { tex: TX.tile, tr: [6, 9], spec: 0.15 });
+  D(m.box, M4.chain(M4.T(0, CEIL / 2, BACK - 0.1), M4.S(SIDE * 2, CEIL + 0.2, 0.2)), '#ffffff', { tex: TX.wall, tr: [6, 1], spec: 0.05 });
+  for (const s of [-1, 1]) D(m.box, M4.chain(M4.T(SIDE * s, CEIL / 2, 0.5), M4.S(0.2, CEIL + 0.2, 7.6)), '#ffffff', { tex: TX.wall, tr: [5, 1], spec: 0.05 });
+  if (!o.noCeil) box([0, CEIL + 0.1, 0.5], [SIDE * 2, 0.2, 7.6], '#f6e7d3', { spec: 0, em: 0.55 });
+  // 주방 카운터 + 벽 메뉴판(글자 없음)
+  box([0, 0.5, BACK + 0.45], [2.6, 1.0, 0.7], '#ff8a5c', { spec: 0.3 });
+  box([0, 1.03, BACK + 0.45], [2.7, 0.06, 0.8], '#fff6ea', { spec: 0.4 });
+  for (let i = 0; i < 3; i++) { const x = -0.9 + i * 0.9; D(m.quad, M4.chain(M4.T(x, 2.15, BACK + 0.01), M4.S(0.75, 0.55, 1)), ['#ffd36b', '#ff9e8a', '#a9e0b5'][i], { spec: 0.1, em: 0.25 });
+    for (let k = 0; k < 3; k++) D(m.quad, M4.chain(M4.T(x, 2.3 - k * 0.15, BACK + 0.02), M4.S(0.5, 0.05, 1)), '#ffffff', { spec: 0, em: 0.3 }); }
+  // 펜던트 조명
+  for (const [x, z] of [[-1.6, -0.6], [0, 0.3], [1.6, -0.6]]) { limbL(M4.I(), [x, CEIL, z], [x, 2.6, z], 0.03, '#555a66'); D(m.hemi, M4.chain(M4.T(x, 2.6, z), M4.RX(Math.PI), M4.S(0.5, 0.3, 0.5)), '#ffcf56', { spec: 0.5 }); sph([x, 2.52, z], 0.09, '#fff7d0', { em: 1, spec: 0 }); }
+  // 빈 테이블 (뒤)
+  // 화분
+  D(m.cyl, M4.chain(M4.T(3.8, 0.25, BACK + 0.5), M4.S(0.4, 0.5, 0.4)), '#d9774b', { spec: 0.2 }); sph([3.8, 0.75, BACK + 0.5], 0.35, '#69b866');
+}
+function mainTable() { table(TABLE.x, TABLE.z, TABLE.w, TABLE.d); stool(ME_SEAT[0], ME_SEAT[1], '#ff9fb4'); stool(FR_SEAT[0], FR_SEAT[1], '#9fc7ff'); }
+// 가게 앞면(밖에서 볼 때): 문 왼쪽 x -3.4..-2.2, 창 오른쪽 x -1.2..3.8
+function facade() {
+  const z = FRONT, th = 0.2, c = '#fff1dc', H = 3.6;
+  box([0, H - 0.5, z], [SIDE * 2 + 0.2, 1.0, th], c);
+  box([(-SIDE - 3.4) / 2, 1.3, z], [SIDE - 3.4, 2.6, th], c);
+  box([(-2.2 - 1.2) / 2, 1.3, z], [1.0, 2.6, th], c);
+  box([(3.8 + SIDE) / 2, 1.3, z], [SIDE - 3.8, 2.6, th], c);
+  box([1.3, 0.4, z], [5.0, 0.8, th], c);
+  D(m.quad, M4.chain(M4.T(1.3, 1.7, z + 0.02), M4.S(5.0, 1.8, 1)), '#cfeaff', { alpha: 0.22, spec: 0.8, em: 0.2 });
+  box([1.3, 2.62, z + 0.05], [5.1, 0.06, 0.08], '#ffffff'); box([1.3, 0.82, z + 0.05], [5.1, 0.06, 0.08], '#ffffff'); box([1.3, 1.7, z + 0.05], [0.06, 1.8, 0.08], '#ffffff');
+  // 열린 문
+  D(m.box, M4.chain(M4.T(-3.4, 0, z), M4.RY(-1.25), M4.T(0.6, 1.3, 0.03), M4.S(1.2, 2.6, 0.06)), '#a86a3c', { spec: 0.2 });
+  // 차양
+  D(m.box, M4.chain(M4.T(0, 2.95, z + 0.55), M4.RX(0.45), M4.S(SIDE * 2, 0.06, 1.2)), '#ffffff', { tex: TX.awn, tr: [10, 1], spec: 0.2 });
+  box([0, H + 0.05, 0.5], [SIDE * 2 + 0.4, 0.2, 7.8], '#e8d6bd');
+  // 옆 건물
+  box([-SIDE - 3.2, 2.6, 0.5], [6, 5.2, 7.4], '#e7eef8'); box([SIDE + 3.2, 3.2, 0.5], [6, 6.4, 7.4], '#ffe6d1');
+  for (const sx of [-1, 1]) for (let y = 0; y < 2; y++) for (let k = 0; k < 2; k++) D(m.quad, M4.chain(M4.T(sx * (SIDE + 2.2 + k * 2), 1.6 + y * 2.0, FRONT + 0.32), M4.S(1.1, 0.9, 1)), '#a7c9e8', { em: 0.4, spec: 0.5 });
+}
+function street() {
+  D(m.box, M4.chain(M4.T(0, -0.06, 7.5), M4.S(60, 0.1, 6.6)), '#ffffff', { tex: TX.walk, tr: [30, 3], spec: 0.05 });
+  D(m.box, M4.chain(M4.T(0, -0.04, 15.5), M4.S(60, 0.1, 9.4)), '#ffffff', { tex: TX.road, tr: [20, 3], spec: 0.05 });
+  for (let x = -30; x < 30; x += 4) box([x, 0.02, 17.5], [1.8, 0.02, 0.18], '#f4f1e6');
+  for (const x of [-9, 9]) { D(m.cyl, M4.chain(M4.T(x, 0.8, 10), M4.S(0.3, 1.6, 0.3)), '#8a5a3a'); sph([x, 2.2, 10], 1.1, '#69b866'); }
+}
+// 쌓인 물건(시각별 상태)
+function things(t, o) {
+  o = o || {};
+  if (t >= T_MELON - 0.3 && !o.noMelon) { const y = dropY(t, T_MELON, 1.4, 0.3); melon([MELON_P[0], MELON_P[1] + y, MELON_P[2]], 1, squash(t, T_MELON)); }
+  if (t >= T_FRIDGE - 0.15 && !o.noFridge) { const y = dropY(t, T_FRIDGE, 0.9, 0.15); fridge([FRIDGE_P[0], y, FRIDGE_P[2]], FRIDGE_YAW + (t > 7.0 && t < 7.8 ? Math.sin((t - 7.0) * 18) * 0.02 * (7.8 - t) : 0), squash(t, T_FRIDGE)); }
+  if (t >= T_DUCK && !o.noDuck) { const u = clamp((t - T_DUCK) / 0.35, 0, 1), s = lerp(0.25, 1, easeOutBack(u)); const sq = squash(t, T_DUCK + 0.35); const top = 3.1 * Math.min(1, s); duck([DUCK_P[0], Math.max(0, 3.1 - top), DUCK_P[2]], DUCK_YAW, Math.min(s, 1.0) * (s > 1 ? 1 : 1), sq); }
+}
+
+// ---------------- 씬 ----------------
+// 0.0~0.8 콜드 오픈: 내 얼굴·어깨 낮은 각도, 뒤에 냉장고·수박 (오리·회전목마·접시·'아무거나' 없음)
+function setOpen(t) {
+  shopInt(); mainTable();
+  things(6.5, { noDuck: true });
+  const MB = STAND(-0.45, -0.55, 0.1);
+  person('me', MB, { surprise: 1, mouth: 1.1, headPitch: -0.12, gazeX: 0.2, gazeY: 0.3 }, H_CHEEK);
+}
+// 0.8~3.4 주문: 정면 투샷
+function setOrder(t) {
+  shopInt(); mainTable(); things(t);
+  // 접시: 1.0 내 앞에 미끄러져 나옴
+  const pu = smooth(T_PLATE - 0.05, T_PLATE + 0.25, t);
+  const PP = [-0.3, TABLE.top + (1 - pu) * 0.25, lerp(-0.25, 0.45, pu)];
+  const PB = M4.T(PP[0], PP[1], PP[2]);
+  if (t >= T_PLATE - 0.05) { plate(PB, true); steam(PB, t, pu); }
+  ACT.plate = PB;
+  // 나
+  const MB = SEAT(ME_SEAT[0], ME_SEAT[1], ME_SEAT[2]);
+  let mh = H_KNEE;
+  if (t >= T_PLATE - 0.1) { const k = smooth(T_PLATE - 0.1, T_PLATE + 0.2, t); mh = [-1, 1].map((sg, i) => { const p = toLocal(MB, W(PB, [0.3 * sg, 0.04, 0])); return { p: v3.lerp(H_KNEE[i].p, p, k), n: [-sg, 0.4, 0], f: [0, 0, 1], out: [sg, -0.5, -0.2] }; }); }
+  const sur = t >= T_MELON ? 1 : 0;
+  person('me', MB, { sit: 1, sparkle: t >= T_PLATE + 0.1 && t < T_MELON ? 1 : 0, surprise: sur, mouth: sur ? 1 : 0.3, headYaw: sur ? 0.35 : 0.1, headPitch: sur ? -0.05 : 0.15, gazeX: sur ? 0.8 : 0 }, mh);
+  // 친구: 1.6 메뉴판 덮기 → 2.4 두 손 무릎, 눈 깜빡
+  const FB = SEAT(FR_SEAT[0], FR_SEAT[1], FR_SEAT[2]);
+  const close = smooth(T_MENU, T_MENU + 0.3, t), down = smooth(T_MENU + 0.25, T_MENU + 0.55, t);
+  const MBk = M4.chain(FB, M4.T(0, lerp(0.95, 0.78, down), lerp(0.42, 0.6, down)), M4.RX(-Math.PI / 2 * down));
+  menu(MBk, 1 - close);
+  let fh;
+  if (t < 2.25) { fh = [-1, 1].map((sg) => { const p = toLocal(FB, W(MBk, [0.22 * sg * (1 - close) + 0.14 * sg * close, 0.22, 0.02])); return { p, n: [-sg, 0, 0.3], f: [0, 1, 0], out: [sg, -0.5, -0.2] }; }); }
+  else { const k = smooth(2.25, 2.45, t); fh = H_KNEE.map((h, i) => ({ p: v3.lerp([0.18 * (i ? 1 : -1), 0.8, 0.5], h.p, k), n: [0, 1, 0], f: [0, 0, 1] })); }
+  const talk = t >= T_MENU && t < 2.37 ? 0.5 + 0.4 * Math.abs(Math.sin((t - T_MENU) * 18)) : 0.15;
+  const blink = t >= 2.5 && t < 2.62 ? 1 : (t >= 2.75 && t < 2.85 ? 1 : 0);
+  person('fr', FB, { sit: 1, mouth: talk, blink, smileEyes: t >= T_MENU && t < 2.4 ? 1 : 0, headYaw: -0.15, headPitch: 0.05 }, fh);
+  if (t >= T_MELON) stars([MELON_P[0], MELON_P[1] + 0.8, MELON_P[2] + 0.2], t, T_MELON, 8, 0.5, 3);
+}
+// 3.4~5.9 거절 1: 테이블 위 살짝 부감
+function setRefuse(t) {
+  shopInt(); mainTable(); things(t);
+  const pull = smooth(4.5, 5.0, t);
+  const PB = M4.T(-0.3 - 0.06 * pull, TABLE.top, 0.45 - 0.04 * pull);
+  plate(PB, true); steam(PB, t);
+  const MB = SEAT(ME_SEAT[0], ME_SEAT[1], ME_SEAT[2]);
+  const mh = [-1, 1].map((sg) => ({ p: toLocal(MB, W(PB, [0.3 * sg, 0.04, 0])), n: [-sg, 0.4, 0], f: [0, 0, 1], out: [sg, -0.5, -0.2] }));
+  person('me', MB, { sit: 1, surprise: 0.6, mouth: 0.6, headYaw: 0.3, gazeX: 0.7 }, mh);
+  const FB = SEAT(FR_SEAT[0], FR_SEAT[1], FR_SEAT[2]);
+  const sh = t >= 4.4 && t < 5.0 ? Math.sin((t - 4.4) * 22) * 0.35 * Math.sin((t - 4.4) / 0.6 * Math.PI) : 0;
+  const wave = t >= 4.4 ? Math.sin((t - 4.4) * 16) * 0.07 : 0;
+  const talk = t >= 5.05 && t < 5.83 ? 0.4 + 0.3 * Math.abs(Math.sin((t - 5.05) * 16)) : 0.1;
+  const fh = t < 4.3 ? H_KNEE : [{ p: [-0.15 + wave, 1.08, 0.45], n: [0, 0.2, 1], f: [0, 1, 0], out: [-1, -0.6, 0] }, { p: [0.15 + wave, 1.08, 0.45], n: [0, 0.2, 1], f: [0, 1, 0], out: [1, -0.6, 0] }];
+  person('fr', FB, { sit: 1, mouth: talk, frown: t >= 4.4 ? 0.4 : 0, headYaw: -0.45 + sh, headPitch: 0.15, gazeX: -0.6 }, fh);
+}
+// 5.9~8.65 첫 큰 확장: 식당 전체 넓은 샷, 냉장고 '쿵'
+function setWide(t) {
+  shopInt(); mainTable(); things(t);
+  puff([FRIDGE_P[0], 0.1, FRIDGE_P[2] + 0.4], t, T_FRIDGE, 12, 1.4, 6);
+  const MB = STAND(-1.0, 1.2, 0.5);
+  const PB = M4.chain(MB, M4.T(0, 0.92, 0.45));
+  plate(PB, true); steam(PB, t);
+  person('me', MB, { surprise: 1, mouth: 1, headYaw: -0.2, headPitch: -0.25, gazeX: 0.6, gazeY: 0.5 }, [{ p: [-0.3, 0.92, 0.45], n: [0, 1, 0], f: [0, 0, 1], out: [-1, -0.5, -0.2] }, { p: [0.3, 0.92, 0.45], n: [0, 1, 0], f: [0, 0, 1], out: [1, -0.5, -0.2] }]);
+  const FB = SEAT(FR_SEAT[0], FR_SEAT[1], FR_SEAT[2] + 0.2);
+  person('fr', FB, { sit: 1, mouth: 0.1, headYaw: -0.7, headPitch: -0.2, gazeX: -0.8, gazeY: 0.3 }, H_KNEE);
+}
+// 8.65~11.6 거절 2 → 오리: 친구가 앞, 뒤로 가게 안쪽(오른쪽 뒤)
+function setDuck(t) {
+  shopInt(); mainTable(); things(t);
+  if (t >= T_DUCK) puff([DUCK_P[0], 0.2, DUCK_P[2] + 0.8], t, T_DUCK + 0.3, 14, 2.0, 8);
+  const FB = SEAT(FR_SEAT[0], FR_SEAT[1], -0.15);
+  const sh = t >= 10.9 && t < 11.5 ? Math.sin((t - 10.9) * 20) * 0.35 * Math.sin((t - 10.9) / 0.6 * Math.PI) : 0;
+  const talk = t >= 8.75 && t < 9.78 ? 0.35 + 0.3 * Math.abs(Math.sin((t - 8.75) * 15)) : 0.1;
+  const cheek = t < 10.6 ? 1 : 1 - smooth(10.6, 10.85, t);
+  const fh = [{ p: v3.lerp(H_KNEE[0].p, [-0.42, 1.3, 0.22], cheek), n: v3.lerp([0, 1, 0], [1, 0, 0.3], cheek), f: [0, cheek, 1 - cheek], out: [-1, -0.7, 0] }, H_KNEE[1]];
+  person('fr', FB, { sit: 1, mouth: talk, eyeDots: t < 10.0 ? 0.6 : 0, frown: t >= 10.9 ? 0.4 : 0, headRoll: -0.12 * cheek, headYaw: t >= 10.3 ? 0.55 + sh : 0.25, headPitch: t >= 10.3 ? -0.25 : 0.05, gazeY: t >= 10.3 ? 0.6 : 0 }, fh);
+  // 나: 오리 옆(왼쪽)에 서서 접시를 가슴 앞에 든 채 올려다봄
+  const MB = STAND(DUCKME[0], DUCKME[1], DUCKME[2]);
+  const PB = M4.chain(MB, M4.T(0, 0.92, 0.45));
+  plate(PB, true); steam(PB, t);
+  const look = smooth(T_DUCK, T_DUCK + 0.3, t);
+  person('me', MB, { surprise: look, mouth: 0.3 + 0.8 * look, headPitch: -0.5 * look, headYaw: 0.4 * look, gazeY: look, gazeX: 0.5 * look }, [{ p: [-0.3, 0.92, 0.45], n: [0, 1, 0], f: [0, 0, 1], out: [-1, -0.5, -0.2] }, { p: [0.3, 0.92, 0.45], n: [0, 1, 0], f: [0, 0, 1], out: [1, -0.5, -0.2] }]);
+}
+// 11.6~13.85 가게 밖: 12.0 회전목마 착지
+function setOutside(t) {
+  shopInt({ noCeil: true, noBackTables: true }); things(t);
+  facade(); street();
+  // 창가 친구(태연히 메뉴판)
+  const FB = SEAT(1.1, FRONT - 0.85, 0.15);
+  stool(1.1, FRONT - 0.85, '#9fc7ff');
+  box([1.1, 0.9, FRONT - 0.35], [1.6, 0.05, 0.4], '#f7f3ec');
+  const MBk = M4.chain(FB, M4.T(0, 0.98, 0.42), M4.RX(-0.25));
+  menu(MBk, 1);
+  person('fr', FB, { sit: 1, mouth: 0.1, headPitch: 0.3, smileEyes: 0.6 }, [-1, 1].map((sg) => ({ p: toLocal(FB, W(MBk, [0.33 * sg, 0.22, 0.02])), n: [-sg, 0, 0.3], f: [0, 1, 0], out: [sg, -0.5, -0.2] })));
+  // 나: 열린 문틈 상반신, 접시 들고 외침
+  const MB = STAND(-2.8, FRONT + 0.05, 0.35);
+  const PB = M4.chain(MB, M4.T(0, 0.92, 0.45));
+  plate(PB, true);
+  const sur = t >= T_CAR ? 1 : 0.6;
+  person('me', MB, { surprise: sur, mouth: 1.1, headPitch: t >= T_CAR ? -0.3 : 0, headYaw: t >= T_CAR ? -0.6 : 0, gazeX: -0.8 * sur, gazeY: 0.5 * sur }, [{ p: [-0.3, 0.92, 0.45], n: [0, 1, 0], f: [0, 0, 1], out: [-1, -0.5, -0.2] }, { p: [0.3, 0.92, 0.45], n: [0, 1, 0], f: [0, 0, 1], out: [1, -0.5, -0.2] }]);
+  // 회전목마
+  if (t >= T_CAR - 0.35) { const y = dropY(t, T_CAR, 7, 0.35); carousel([CAR_P[0], y, CAR_P[2]], Math.max(0, t - T_CAR) * 0.6, squash(t, T_CAR)); }
+  puff([CAR_P[0], 0.2, CAR_P[2]], t, T_CAR, 18, 4.5, 9, '#f2ece2', 1.0);
+}
+// 13.85~16.7 애원: 테이블 투샷, 주변에 물건
+function setPlead(t) {
+  shopInt(); mainTable(); things(t);
+  const PB = M4.T(-0.3, TABLE.top, 0.45);
+  plate(PB, true); steam(PB, t);
+  const MB = M4.chain(SEAT(ME_SEAT[0], ME_SEAT[1], ME_SEAT[2]), M4.T(0, 0, 0.05), M4.RX(0.18));
+  const bob = Math.sin(t * 7) * 0.015;
+  person('me', MB, { sit: 1, sparkle: 1, mouth: 0.6, frown: 0.5, headYaw: 0.35, headPitch: 0.05, gazeX: 0.9 }, [{ p: toLocal(MB, [-0.6, TABLE.top + 0.05 + bob, 0.68]), n: [0, 1, 0], f: [0.6, 0, 0.6], out: [-1, -0.3, 0] }, { p: toLocal(MB, [-0.12, TABLE.top + 0.05 + bob, 0.1]), n: [0, 1, 0], f: [0.6, 0, 0.6], out: [1, -0.3, 0] }]);
+  const FB = SEAT(FR_SEAT[0], FR_SEAT[1], FR_SEAT[2]);
+  const tilt = Math.sin(t * 1.6) * 0.12;
+  person('fr', FB, { sit: 1, mouth: 0.1, headRoll: tilt, headPitch: -0.1, gazeY: 0.5, gazeX: 0.3 }, [{ p: [-0.13, 1.12, 0.36], n: [0, 1, 0.2], f: [0.5, 0, 1], out: [-1, -0.5, 0] }, { p: [0.13, 1.12, 0.36], n: [0, 1, 0.2], f: [-0.5, 0, 1], out: [1, -0.5, 0] }]);
+}
+// 16.7~18.4 반전: 접시 중심 가까운 투샷. 16.9 친구가 접시를 스르륵
+function setRev(t) {
+  shopInt(); mainTable(); things(t);
+  const g = smooth(T_GRAB, T_GRAB + 0.45, t);
+  const PP = [lerp(-0.3, 0.3, g), TABLE.top, 0.45];
+  const PB = M4.T(PP[0], PP[1], PP[2]);
+  plate(PB, true); steam(PB, t);
+  const FB = M4.mul(SEAT(FR_SEAT[0], FR_SEAT[1], FR_SEAT[2]), M4.RX(0.12 * (t < T_GRAB ? smooth(16.72, T_GRAB, t) : 1 - 0.6 * smooth(T_GRAB, T_GRAB + 0.45, t))));
+  const reach = t < T_GRAB ? smooth(16.72, T_GRAB, t) : 1;
+  const fh = [-1, 1].map((sg, i) => { const p = toLocal(FB, W(PB, [0.24, 0.04, 0.2 * sg])); return { p: v3.lerp(H_KNEE[i].p, p, reach), n: [-0.3, 0.6, -0.2 * sg], f: [-1, 0, 0], out: [sg, -0.5, -0.2] }; }); // 손바닥으로 접시 오른쪽 테두리를 감싸 끌기
+  const talk = t >= T_GRAB && t < 18.06 ? 0.35 + 0.3 * Math.abs(Math.sin((t - T_GRAB) * 15)) : 0.15;
+  person('fr', FB, { sit: 1, smileEyes: 1, mouth: talk, headYaw: -0.2, headPitch: 0.1 }, fh);
+  const MB = SEAT(ME_SEAT[0], ME_SEAT[1], ME_SEAT[2]);
+  const mhold = [-1, 1].map((sg) => toLocal(MB, [-0.3 + 0.3 * sg, TABLE.top + 0.04, 0.45]));
+  const fr = smooth(T_GRAB + 0.1, T_GRAB + 0.4, t);
+  const mh = [-1, 1].map((sg, i) => ({ p: v3.add(mhold[i], [0, 0.12 * fr, 0]), n: [-sg * (1 - fr), 0.4 + 0.6 * fr, 0], f: [0, 0, 1], out: [sg, -0.5, -0.2] }));
+  person('me', MB, { sit: 1, eyeDots: fr, mouth: 0.15 + 0.3 * (1 - fr), headYaw: 0.35, headPitch: 0.1, gazeX: 0.3 }, mh);
+}
+// 18.4~19.9 엔딩: 친구가 앞(접시 안고 흡족), 나는 뒤에 허탈
+function setEnd(t) {
+  shopInt(); table(TABLE.x, TABLE.z, TABLE.w, TABLE.d); things(t);
+  const FB = SEAT(0.4, 1.75, -0.1);
+  stool(0.4, 1.75, '#9fc7ff');
+  const PB = M4.chain(FB, M4.T(0, 0.95, 0.42), M4.RX(0.25));
+  plate(PB, true); steam(PB, t);
+  person('fr', FB, { sit: 1, smileEyes: 1, mouth: 0.25, headRoll: 0.08 * Math.sin(t * 3), headYaw: 0.1 }, [{ p: [-0.3, 0.92, 0.42], n: [0, 1, 0], f: [0, 0, 1], out: [-1, -0.5, -0.2] }, { p: [0.3, 0.92, 0.42], n: [0, 1, 0], f: [0, 0, 1], out: [1, -0.5, -0.2] }]);
+  stool(-0.5, -0.1, '#ff9fb4'); const MB = SEAT(-0.5, -0.1, 0.35);
+  person('me', MB, { sit: 1, eyeDots: 1, mouth: 0.05, frown: 0.6, headYaw: 0.55, headPitch: 0.12, headRoll: 0.08, gazeX: 1 }, H_KNEE);
+}
+
+// ---------------- camera ----------------
+const SHOTS = [
+  { t0: 0, w: 6, target: (t) => ({ pos: [0.1, 1.0, 3.5 - t * 0.15], look: [-0.4, 1.5, -0.5], fov: 60 }) },
+  { t0: 0.8, w: 7, target: (t) => ({ pos: [0.0, 2.25, 7.2 - (t - 0.8) * 0.08], look: [0.0, 1.2, 0.25], fov: 48 }) },
+  { t0: 3.4, w: 6, target: (t) => ({ pos: [0.1, 2.95, 6.5 - (t - 3.4) * 0.03], look: [0.05, 0.95, 0.15], fov: 50 }) },
+  { t0: 5.9, w: 4, target: (t) => ({ pos: [0.3, 2.4, 4.6 - (t - 5.9) * 0.04], look: [-0.4, 1.3, -1.2], fov: 80 }) },
+  { t0: 8.65, w: 4, target: (t) => { const u = smooth(10.0, 10.5, t); const c = [-0.3, 1.05, 4.9, 1.25, 1.95, -1.0, 68]; return { pos: [c[0], c[1], c[2] + 0.5 * u], look: [c[3], c[4] + 0.5 * u, c[5]], fov: c[6] }; } },
+  { t0: 11.6, w: 4, snap: true, target: (t) => ({ pos: [1.0, 5.0, 26.0 - (t - 11.6) * 0.3], look: [-2.4, 2.4, 8.0], fov: 56 }) },
+  { t0: 13.85, w: 6, target: (t) => ({ pos: [0.0, 2.25, 7.3 - (t - 13.85) * 0.08], look: [0.0, 1.2, 0.25], fov: 48 }) },
+  { t0: 16.7, w: 7, target: (t) => ({ pos: [0.0, 2.5, 6.4], look: [0.0, 1.05, 0.35], fov: 48 }) },
+  { t0: 18.4, w: 5, target: (t) => ({ pos: [0.0, 1.75, 6.4 - (t - 18.4) * 0.15], look: [-0.05, 1.35, 0.4], fov: 48 }) },
+];
+const SHAKES = [[T_MELON, 0.05], [T_FRIDGE, 0.1], [T_DUCK + 0.35, 0.08], [T_CAR, 0.14], [T_GRAB, 0.03]];
+function shakeAt(t) {
+  let s = 0; for (const [a, amp] of SHAKES) { const d = t - a; if (d >= 0 && d < 0.45) s = Math.max(s, amp * (1 - d / 0.45)); }
+  if (t < 0.8) s = Math.max(s, 0.025);
+  return s ? [Math.sin(t * 71) * s, Math.cos(t * 53) * s, 0] : null;
+}
+function envAt(t, sc) {
+  const day = { light: [-0.4, 1.0, 0.8], fogNear: 40, fogFar: 160, skyTop: [0.5, 0.72, 0.98], skyBot: [0.98, 0.9, 0.84], fog: [0.9, 0.92, 0.96], amb: [1.05, 1.02, 1.0], gnd: [0.7, 0.68, 0.62] };
+  const room = Object.assign({}, day, { fog: [0.97, 0.93, 0.88], fogNear: 18, fogFar: 60, light: [0.4, 1.0, 0.9] });
+  return sc === 'outside' ? day : room;
+}
+function scene(t) {
+  ({ open: setOpen, order: setOrder, refuse: setRefuse, wide: setWide, duck: setDuck, outside: setOutside, plead: setPlead, rev: setRev, end: setEnd })[sceneAt(t)](t);
+}
+
+// ---------------- HUD ----------------
+const SUBS = [
+  [0.0, 1.5, '식당 꼴이 왜 이래?!'],
+  [2.55, 4.85, "와, 진짜 <span class='q'>아무거나</span><br>나오잖아!"],
+  [6.0, 8.3, '싫다고 할수록<br>점점 커지는데?!'],
+  [10.35, 13.4, '오리도 모자라서<br>밖엔 회전목마까지!'],
+  [13.75, 16.4, '제발 뭐라도 좋으니까<br>하나만 골라!'],
+];
+const BUBS = [[1.6, 2.4, '아무거나~'], [5.05, 5.85, '그건 좀…'], [8.75, 9.75, '그것도 좀…']];
+function hud(t) {
+  const s = SUBS.find(([a, b]) => t >= a && t < b);
+  $('sub').innerHTML = s ? s[2] : '';
+  $('subRow').style.opacity = s ? 1 : 0;
+  if (s) fitText($('sub'), 29, 340, 20);
+  const ti = t < 1.6 ? 1 - smooth(1.5, 1.6, t) : 0;
+  $('titleRow').style.opacity = ti.toFixed(3);
+  const b = BUBS.find(([a, e]) => t >= a && t < e);
+  if (b) { $('bub').textContent = b[2]; const u = (t - b[0]) / 0.18; $('bubRow').style.opacity = (1 - smooth(b[1] - 0.08, b[1], t)).toFixed(3); $('bub').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u))).toFixed(3)})`; }
+  else $('bubRow').style.opacity = 0;
+  const bd = t >= 1.55 && t < 18.4 ? smooth(1.55, 1.7, t) * (1 - smooth(18.3, 18.4, t)) : 0;
+  $('badgeRow').style.opacity = bd.toFixed(3);
+  if (t >= T_GRAB && t < 18.4) { const u = (t - T_GRAB) / 1.5; $('pop').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u * 7))).toFixed(3)})`; $('popRow').style.opacity = u > 0.95 ? (1 - (u - 0.95) / 0.05).toFixed(3) : 1; }
+  else $('popRow').style.opacity = 0;
+  const rw = t >= 0.8 && t < 1.0;
+  $('rew').style.opacity = rw ? 0.9 : 0;
+  $('c').style.filter = rw ? 'saturate(0.4) contrast(1.15) blur(1px) hue-rotate(20deg)' : (t >= 18.45 ? 'brightness(0.86)' : 'none');
+  let fl = 0; for (const [ft, a] of [[0.8, 0.45], [1.0, 0.3], [3.4, 0.15], [5.9, 0.4], [8.65, 0.15], [11.6, 0.25], [12.0, 0.3], [13.85, 0.2], [16.7, 0.2], [18.4, 0.25]]) { const d = t - ft; if (d >= 0 && d < 0.2) fl = Math.max(fl, a * (1 - d / 0.2)); }
+  $('flash').style.opacity = fl.toFixed(3);
+  const ec = smooth(18.45, 18.7, t);
+  $('endRow').style.opacity = ec.toFixed(3);
+  $('end').style.transform = `scale(${(0.85 + 0.15 * easeOutBack(clamp((t - 18.45) / 0.35, 0, 1))).toFixed(3)})`;
+}
+
+window.DURATION = DURATION;
+window.proj = (p) => { const v = window.__vp; const x = v[0] * p[0] + v[4] * p[1] + v[8] * p[2] + v[12], y = v[1] * p[0] + v[5] * p[1] + v[9] * p[2] + v[13], w = v[3] * p[0] + v[7] * p[1] + v[11] * p[2] + v[15]; return [+((x / w * 0.5 + 0.5) * 540).toFixed(0), +((0.5 - y / w * 0.5) * 960).toFixed(0), w]; };
+window.renderAt = function (t) {
+  const sc = sceneAt(t);
+  const cam = window.CAM_OVERRIDE || springCamera(SHOTS, t, shakeAt(t));
+  E.begin(cam, envAt(t, sc));
+  ACT = { heads: [] };
+  scene(t);
+  window.__vp = E.end();
+  const heads = ACT.heads.map((h) => { const c = window.proj(h.p), e = window.proj(v3.add(h.p, [0, h.r, 0])); return { who: h.who, x: c[0], y: c[1], R: Math.round(Math.hypot(e[0] - c[0], e[1] - c[1])), front: c[2] > 0 }; }).filter(h => h.front);
+  window.__act = { heads };
+  hud(t);
+  return true;
+};
+window.renderAt(0);
+</script>
+</body></html>

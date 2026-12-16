@@ -1,0 +1,77 @@
+{
+ "voices": "cartesia sonic-3.5 · 내레이션 537a82ae speed 1.2 · 친구 4dd4630e speed 1.1~1.15",
+ "segments": [
+  {
+   "file": "vo/s1.wav",
+   "speaker": "내레이션(Minho 537a82ae)",
+   "text": "식당 꼴이 왜 이래?!",
+   "start": 0.05,
+   "end": 1.49,
+   "dur": 1.44
+  },
+  {
+   "file": "vo/f1.wav",
+   "speaker": "친구(Haeun 4dd4630e)",
+   "text": "아무거나~",
+   "start": 1.6,
+   "end": 2.367,
+   "dur": 0.767
+  },
+  {
+   "file": "vo/s2.wav",
+   "speaker": "내레이션(Minho 537a82ae)",
+   "text": "와, 진짜 아무거나 나오잖아!",
+   "start": 2.55,
+   "end": 4.696,
+   "dur": 2.146
+  },
+  {
+   "file": "vo/f2.wav",
+   "speaker": "친구(Haeun 4dd4630e)",
+   "text": "그건 좀…",
+   "start": 5.05,
+   "end": 5.833,
+   "dur": 0.783
+  },
+  {
+   "file": "vo/s3.wav",
+   "speaker": "내레이션(Minho 537a82ae)",
+   "text": "싫다고 할수록 점점 커지는데?!",
+   "start": 6.0,
+   "end": 8.055,
+   "dur": 2.055
+  },
+  {
+   "file": "vo/f3.wav",
+   "speaker": "친구(Haeun 4dd4630e)",
+   "text": "그것도 좀…",
+   "start": 8.75,
+   "end": 9.778,
+   "dur": 1.028
+  },
+  {
+   "file": "vo/s4.wav",
+   "speaker": "내레이션(Minho 537a82ae)",
+   "text": "오리도 모자라서 밖엔 회전목마까지!",
+   "start": 10.35,
+   "end": 13.2,
+   "dur": 2.85
+  },
+  {
+   "file": "vo/s5.wav",
+   "speaker": "내레이션(Minho 537a82ae)",
+   "text": "제발 뭐라도 좋으니까 하나만 골라!",
+   "start": 13.75,
+   "end": 16.193,
+   "dur": 2.443
+  },
+  {
+   "file": "vo/f4.wav",
+   "speaker": "친구(Haeun 4dd4630e)",
+   "text": "난 네 거 먹을래~",
+   "start": 16.9,
+   "end": 18.062,
+   "dur": 1.162
+  }
+ ]
+}
