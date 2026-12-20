@@ -10,3 +10,4 @@ REJECTED concept #3 기록: [타이밍] 딩동 16.1→눈 돌림 16.3 0.2초·�
 SUBMIT concept #4 manyak/team/2026-12-20/concept.md
 APPROVED concept #4: [통과·메모] 음절·끝 시각·71자·컷 간격 재계산 일치, 치명 사항 없음. 경미 7건은 영상 제작 때 반영
 CONCEPT_DONE
+SUBMIT video #1 manyak/posts/2026-12-20-cart/reel.mp4
