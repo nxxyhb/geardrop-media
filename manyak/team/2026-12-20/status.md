@@ -11,3 +11,5 @@ SUBMIT concept #4 manyak/team/2026-12-20/concept.md
 APPROVED concept #4: [통과·메모] 음절·끝 시각·71자·컷 간격 재계산 일치, 치명 사항 없음. 경미 7건은 영상 제작 때 반영
 CONCEPT_DONE
 SUBMIT video #1 manyak/posts/2026-12-20-cart/reel.mp4
+REJECTED video #1: [반전] 16.8~18.4 반전 컷 카트가 주인 손·몸 앞을 가리고 작은 갈색 상자 화면 폭 9%·바퀴에 가려짐 + [겹침] 경미 다수
+SUBMIT video #2 manyak/posts/2026-12-20-cart/reel.mp4

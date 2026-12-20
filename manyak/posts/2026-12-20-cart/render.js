@@ -23,16 +23,17 @@ const path = require('path');
     const dur = parseFloat(rest[0] || (await page.evaluate(() => window.DURATION)));
     const fps = 30, n = Math.round(dur * fps);
     const tmp = out.replace(/\.mp4$/, '.tmp.mp4');
-    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-crf', '18', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-r', String(fps), tmp], { stdio: ['pipe', 'inherit', 'inherit'] });
+    // video #1: image2pipe 로 597장 중 4장이 합쳐져 593프레임 → 번호 붙인 JPEG 로 저장 후 인코딩
+    const fdir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'frames-'));
     const t0 = Date.now();
     for (let i = 0; i < n; i++) {
       await page.evaluate((t) => window.renderAt(t), i / fps);
-      const buf = await stage.screenshot({ type: 'jpeg', quality: 92 });
-      if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
+      await stage.screenshot({ path: path.join(fdir, `f${String(i).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
       if (i % 60 === 0) console.log(`frame ${i}/${n} ${((Date.now() - t0) / 1000).toFixed(0)}s`);
     }
-    ff.stdin.end();
+    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(fdir, 'f%05d.jpg'), '-c:v', 'libx264', '-crf', '18', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', tmp], { stdio: ['ignore', 'inherit', 'inherit'] });
     await new Promise((res, rej) => ff.on('close', c => c === 0 ? res() : rej(new Error('ffmpeg ' + c))));
+    fs.rmSync(fdir, { recursive: true, force: true });
     fs.renameSync(tmp, out);
     console.log('done', out, ((Date.now() - t0) / 1000).toFixed(0) + 's');
   }
