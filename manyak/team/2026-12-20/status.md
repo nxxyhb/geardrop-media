@@ -17,3 +17,6 @@ REJECTED video #2: [반전] 16.8~17.1 첫 근접 샷 새 상자 화면 폭 45%�
 SUBMIT video #3 manyak/posts/2026-12-20-cart/reel.mp4
 REJECTED video #3: [반전] 16.8~18.4 주인이 작은 상자를 보며 웃는 연기 없음(놀란 입·시선 아래)·작은 상자 우하단 구석 강조 없음·17.2 상자 눈 반응 없음 + [겹침] 문틀 경미
 SUBMIT video #4 manyak/posts/2026-12-20-cart/reel.mp4
+APPROVED video #4: [통과·메모] 자동 측정 통과, 반전 컷 주인 웃음·시선·작은 상자 크기 비교·상자 눈 반응 해소, 경미 메모 3건
+READY manyak/posts/2026-12-20-cart/reel.mp4
+SUBMIT post #1 manyak/team/2026-12-20/post.md
