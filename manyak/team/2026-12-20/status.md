@@ -13,3 +13,4 @@ CONCEPT_DONE
 SUBMIT video #1 manyak/posts/2026-12-20-cart/reel.mp4
 REJECTED video #1: [반전] 16.8~18.4 반전 컷 카트가 주인 손·몸 앞을 가리고 작은 갈색 상자 화면 폭 9%·바퀴에 가려짐 + [겹침] 경미 다수
 SUBMIT video #2 manyak/posts/2026-12-20-cart/reel.mp4
+REJECTED video #2: [반전] 16.8~17.1 첫 근접 샷 새 상자 화면 폭 45%로 크기 비교 불가 + 17.0 상자 뚫는 구체 + 17.15 얼굴 화면 밖 잘림 + 17.4~18.3 주인이 무릎을 봄(시선이 상자로 안 감)
