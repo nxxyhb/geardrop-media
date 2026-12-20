@@ -4,4 +4,5 @@ BRIEF_DONE
 SUBMIT concept #1 manyak/team/2026-12-20/concept.md
 REJECTED concept #1: [반전] 세계 규칙('결제하면 사라짐')↔반전(결제한 작은 상자 도착) 모순 + [AI티] 대본 번역투·'3일째' 해소 안 됨 + [타이밍] 마지막 문장 20.2초(19.9 초과)
 SUBMIT concept #2 manyak/team/2026-12-20/concept.md
+REJECTED concept #2: [AI티/타이밍] 0.0 대사↔되감기 화면 어긋남·'저' 반복 + [타이밍] 5.5→5.9 0.4초·딩동→도착 0.2초 + [반전] 주인이 상자를 보는지 모순·문 앞 위치 모호
 SUBMIT concept #3 manyak/team/2026-12-20/concept.md
