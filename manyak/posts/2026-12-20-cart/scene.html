@@ -385,7 +385,7 @@ canvas{position:absolute;left:0;top:0;width:540px;height:960px;}
 
   // ---------- character (series standard) ----------
   // o: {sit 0..1 (legs forward, put base at seat height - 0.46),
-  //     legSpread (rad, 대자 눕기), shirt, hair:'bob'|'short', hairColor, pants, surprise 0..1, mouth 0..1, eyeDots 0..1, headYaw, headPitch, bodyYaw, blink 0..1, hood, vest, armL, armR (angles), talk, smileEyes 0..1(눈웃음), puff 0..1(볼 빵빵·입 다묾), sparkle 0..1(반짝눈), frown 0..1(처진 눈썹·일그러진 입)}
+  //     legSpread (rad, 대자 눕기), shirt, hair:'bob'|'short', hairColor, pants, surprise 0..1, mouth 0..1, eyeDots 0..1, headYaw, headPitch, bodyYaw, blink 0..1, hood, vest, armL, armR (angles), talk, smileEyes 0..1(눈웃음), puff 0..1(볼 빵빵·입 다묾), sparkle 0..1(반짝눈), grin 0..1(웃는 ∪ 입, mouth=벌림), frown 0..1(처진 눈썹·일그러진 입)}
   function drawCharacter(E, base, o) {
     const { M4 } = E; const m = E.meshes; const D = (mesh, mat, c, op) => E.draw(mesh, mat, c, op);
     const skin = '#f3cdb8', pants = o.pants || '#26262e';
@@ -461,6 +461,13 @@ canvas{position:absolute;left:0;top:0;width:540px;height:960px;}
       // 일그러진 입: 아래로 처진 물결(∩ 모양 + 비뚤어짐), 살짝 벌림
       for (let k = 0; k <= 14; k++) { const u = k / 14, x = (u - 0.5) * 0.24; const y = -0.3 - mo * 0.01 + Math.cos((u - 0.5) * Math.PI) * 0.035 * frn + Math.sin(u * Math.PI * 3) * 0.008 * frn;
         D(m.sphere, M4.chain(Hd, M4.T(x, y, 0.37), M4.S(0.024, 0.024 + mo * 0.03, 0.03)), '#7a2230', { spec: 0.2 }); }
+    } else if ((o.grin || 0) > 0.3 && puffC <= 0.3) {
+      // 웃는 입(EP11 v4): 아래로 볼록한 ∪ 곡선 + 말할 때 아래로 벌어지는 D자 입속
+      const g = o.grin;
+      for (let k = 0; k <= 24; k++) { const u = k / 24, x = (u - 0.5) * 0.24; const y = -0.25 - Math.sin(u * Math.PI) * 0.055 * g;
+        D(m.sphere, M4.chain(Hd, M4.T(x, y, 0.372 - Math.abs(u - 0.5) * 0.04), M4.S(0.03, 0.03, 0.03)), '#7a2230', { spec: 0.2 }); }
+      // 벌림: ∪ 곡선 안쪽을 채우는 반달(위는 곡선 시작선에 맞춤)
+      if (mo > 0.05) D(m.sphere, M4.chain(Hd, M4.T(0, -0.255, 0.35), M4.S(0.1, 0.02 + mo * 0.05, 0.04)), '#7a2230', { spec: 0.2 });
     } else if (puffC > 0.3) D(m.sphere, M4.chain(Hd, M4.T(0, -0.3, 0.37 + puffC * 0.05), M4.S(0.07, 0.025, 0.04)), '#7a2230', { spec: 0.2 }); // 꼭 다문 입
     else D(m.sphere, M4.chain(Hd, M4.T(0, -0.285 - mo * 0.02, 0.33), M4.S(0.11 + mo * 0.05, 0.035 + mo * 0.12, 0.05)), '#7a2230', { spec: 0.2 });
     return Hd;
@@ -916,14 +923,20 @@ function setNight(t) {
 // video #3 반전 컷 재구성: A(16.8~17.2) 매트 위 기존 상자 옆에 작은 상자 '톡' (크기 비교) → 하드 컷 → B(17.2~18.4) 주인이 작은 상자를 보며 눈웃음 + 앞쪽 상자들 반응
 // 문 밖(복도) 카메라 시선 축: 주인→문. a=옆(+는 화면 왼쪽), b=카메라 쪽
 const REV_CAM = [3.29, 1.3, -4.52];
+// video #4: 톡(17.0) 직후 0.5초 동안 작은 상자 쪽으로 천천히 푸시인 → 정지 프레임에서도 '큰 상자 옆 손바닥만 한 새 상자'
+const PUSH = (t) => { const u = clamp((t - 17.0) / 0.5, 0, 1); return u * u * (3 - 2 * u); };
+const PUSH_D = [-0.35, -0.55, 0.32], PUSH_L = [0.5, 0.02, -0.7];
 const REV_D = (() => { const d = [REV_CAM[0] - SEAT_P[0], REV_CAM[2] - SEAT_P[2]], l = Math.hypot(d[0], d[1]); return [d[0] / l, d[1] / l]; })();
 const REV_AT = (a, b) => { const x = SEAT_P[0] + b * REV_D[0] - a * REV_D[1], z = SEAT_P[2] + b * REV_D[1] + a * REV_D[0]; return [x, 0, z, Math.atan2(REV_CAM[0] - x, REV_CAM[2] - z) + (a > 0 ? -0.25 : 0.25)]; };
-const REV_P = { pink: REV_AT(1.05, 0.3), lime: REV_AT(-0.95, 0.45), mug: REV_AT(0.7, 1.45), snk: REV_AT(-0.75, 1.5), blue: REV_AT(1.35, -0.8), big: REV_AT(-1.45, -1.0), hood: REV_AT(0.55, -1.5), bag: REV_AT(-0.45, -1.7) };
+const REV_P = { pink: REV_AT(1.05, 0.3), lime: REV_AT(-0.7, -0.75), mug: REV_AT(0.7, 1.45), snk: REV_AT(1.2, -0.55), blue: REV_AT(1.35, -0.8), big: REV_AT(-1.1, -1.9), hood: REV_AT(0.55, -1.5), bag: REV_AT(-0.45, -1.7) };
 function setRev(t) {
   room({ noPanel: true });
-  // 주인: 몸·고개를 현관 매트(작은 상자) 쪽으로, 눈 뜬 눈웃음
+  // 주인(video #4): 작은 상자(화면 우하단)를 보며 웃음. 16.8~17.25 반짝눈+눈동자 상자 쪽, 17.25~ 눈웃음+고개를 상자 쪽으로 기울임(엔딩 눈웃음과 이어짐)
   const toCam = Math.atan2(REV_D[0], REV_D[1]);
-  owner(t, { yaw: toCam - 0.3, o: { headPitch: 0.25, headYaw: 0.3, bodyYaw: 0, gazeX: 0.6, gazeY: -0.8, sparkle: 1, mouth: t > 16.95 && t < 17.85 ? 0.35 + 0.3 * Math.abs(Math.sin(t * 20)) : 0.45 },
+  const lk = smooth(16.85, 17.05, t), hp = smooth(17.2, 17.35, t);
+  const talk = t > 16.95 && t < 17.85 ? 0.25 + 0.35 * Math.abs(Math.sin(t * 20)) : 0;
+  owner(t, { yaw: toCam - 0.3, o: { headPitch: 0.15 + 0.25 * lk, headYaw: 0.15 + 0.5 * lk, headRoll: -0.18 * hp, bodyYaw: 0, gazeX: 1.0 * lk, gazeY: -1.0 * lk,
+    sparkle: hp > 0.5 ? 0 : 1, smileEyes: hp > 0.5 ? 1 : 0, grin: 1, mouth: talk },
     hands: H_KNEE });
   brownBoxes(t, true);
   const wide = smooth(T_WIDE, T_WIDE + 0.1, t), each = smooth(T_EACH, T_EACH + 0.12, t);
@@ -933,8 +946,10 @@ function setRev(t) {
       const i = ids.indexOf(id), j = (i % 2 ? i - 1 : i + 1) % ids.length; const q = REV_P[ids[j]];
       return { look: [q[0], 0.4, q[2]], wide: 1, gazeAmp: 0.9 };
     }
-    return { look: [SMALL[0], 0.1, SMALL[2]], wide: 0.3 + 0.7 * wide, gazeAmp: 0.9 };
-  }, { pos: REV_P, extra: (id, tt) => ({ oy: hop(tt, T_WIDE + (id.length % 3) * 0.04, 0.08, 0.2) }) });
+    // video #4: 17.2 눈동자를 화면상 작은 상자 쪽(오른쪽 아래)으로, 눈 크게, 통 튀기
+    const sx = (SMALL[0] - p[0]) * REV_D[1] - (SMALL[2] - p[2]) * REV_D[0];
+    return { gx: clamp(sx * 1.8, -1, 1) * wide, gy: -0.8 * wide, wide: 0.3 + 1.3 * wide, gazeAmp: 0.4 + 0.9 * wide };
+  }, { pos: REV_P, extra: (id, tt) => ({ oy: hop(tt, T_WIDE + (id.length % 3) * 0.04, 0.14, 0.24) }) });
 }
 function setEnd(t) {
   room();
@@ -966,7 +981,7 @@ const SHOTS = [
   { t0: 8.65, w: 4, snap: true, target: (t) => ({ pos: [0.05, 0.5, 3.9 - (t - 8.65) * 0.1], look: [-0.25, 1.15, -0.6], fov: 54 }) },
   { t0: 11.6, w: 4, snap: true, target: (t) => ({ pos: [2.7, 3.6, 4.3 - (t - 11.6) * 0.1], look: [-0.1, 1.05, -0.5], fov: 46 }) },
   { t0: 13.85, w: 6, snap: true, target: (t) => ({ pos: [0.2, 1.65, 4.1 - (t - 13.85) * 0.12], look: [0.0, 1.05, -0.4], fov: 48 }) },
-  { t0: 16.8, w: 9, snap: true, target: (t) => { const k = (t - 16.8) * 0.08; return { pos: [3.29 - 0.68 * k, 1.3, -4.52 + 0.74 * k], look: [-0.072, 0.9, -0.704], fov: 56 }; } }, // 반전 한 컷(16.8~18.4): 복도에서 문 너머로 주인+기존 상자+작은 상자를 함께
+  { t0: 16.8, w: 9, snap: true, target: (t) => { const k = (t - 16.8) * 0.08, e = PUSH(t); return { pos: [3.29 - 0.68 * k + PUSH_D[0] * e, 1.3 + PUSH_D[1] * e, -4.52 + 0.74 * k + PUSH_D[2] * e], look: [-0.072 + PUSH_L[0] * e, 0.9 + PUSH_L[1] * e, -0.704 + PUSH_L[2] * e], fov: 56 - 6 * e }; } }, // 반전 한 컷(16.8~18.4): 복도에서 문 너머로 주인+기존 상자+작은 상자를 함께
   { t0: 18.4, w: 5, snap: true, target: (t) => ({ pos: [-0.25, 2.0, 3.9 - (t - 18.4) * 0.15], look: [-0.2, 1.12, -0.8], fov: 50 }) },
 ];
 const SHAKES = [[T_SNK, 0.02], [T_HOOD, 0.01], [T_MUG, 0.01], [T_BAG, 0.012], [T_BURST, 0.05], [T_BIG, 0.06], [T_ARR, 0.015]];

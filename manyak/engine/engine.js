@@ -314,7 +314,7 @@
 
   // ---------- character (series standard) ----------
   // o: {sit 0..1 (legs forward, put base at seat height - 0.46),
-  //     legSpread (rad, 대자 눕기), shirt, hair:'bob'|'short', hairColor, pants, surprise 0..1, mouth 0..1, eyeDots 0..1, headYaw, headPitch, bodyYaw, blink 0..1, hood, vest, armL, armR (angles), talk, smileEyes 0..1(눈웃음), puff 0..1(볼 빵빵·입 다묾), sparkle 0..1(반짝눈), frown 0..1(처진 눈썹·일그러진 입)}
+  //     legSpread (rad, 대자 눕기), shirt, hair:'bob'|'short', hairColor, pants, surprise 0..1, mouth 0..1, eyeDots 0..1, headYaw, headPitch, bodyYaw, blink 0..1, hood, vest, armL, armR (angles), talk, smileEyes 0..1(눈웃음), puff 0..1(볼 빵빵·입 다묾), sparkle 0..1(반짝눈), grin 0..1(웃는 ∪ 입, mouth=벌림), frown 0..1(처진 눈썹·일그러진 입)}
   function drawCharacter(E, base, o) {
     const { M4 } = E; const m = E.meshes; const D = (mesh, mat, c, op) => E.draw(mesh, mat, c, op);
     const skin = '#f3cdb8', pants = o.pants || '#26262e';
@@ -390,6 +390,13 @@
       // 일그러진 입: 아래로 처진 물결(∩ 모양 + 비뚤어짐), 살짝 벌림
       for (let k = 0; k <= 14; k++) { const u = k / 14, x = (u - 0.5) * 0.24; const y = -0.3 - mo * 0.01 + Math.cos((u - 0.5) * Math.PI) * 0.035 * frn + Math.sin(u * Math.PI * 3) * 0.008 * frn;
         D(m.sphere, M4.chain(Hd, M4.T(x, y, 0.37), M4.S(0.024, 0.024 + mo * 0.03, 0.03)), '#7a2230', { spec: 0.2 }); }
+    } else if ((o.grin || 0) > 0.3 && puffC <= 0.3) {
+      // 웃는 입(EP11 v4): 아래로 볼록한 ∪ 곡선 + 말할 때 아래로 벌어지는 D자 입속
+      const g = o.grin;
+      for (let k = 0; k <= 24; k++) { const u = k / 24, x = (u - 0.5) * 0.24; const y = -0.25 - Math.sin(u * Math.PI) * 0.055 * g;
+        D(m.sphere, M4.chain(Hd, M4.T(x, y, 0.372 - Math.abs(u - 0.5) * 0.04), M4.S(0.03, 0.03, 0.03)), '#7a2230', { spec: 0.2 }); }
+      // 벌림: ∪ 곡선 안쪽을 채우는 반달(위는 곡선 시작선에 맞춤)
+      if (mo > 0.05) D(m.sphere, M4.chain(Hd, M4.T(0, -0.255, 0.35), M4.S(0.1, 0.02 + mo * 0.05, 0.04)), '#7a2230', { spec: 0.2 });
     } else if (puffC > 0.3) D(m.sphere, M4.chain(Hd, M4.T(0, -0.3, 0.37 + puffC * 0.05), M4.S(0.07, 0.025, 0.04)), '#7a2230', { spec: 0.2 }); // 꼭 다문 입
     else D(m.sphere, M4.chain(Hd, M4.T(0, -0.285 - mo * 0.02, 0.33), M4.S(0.11 + mo * 0.05, 0.035 + mo * 0.12, 0.05)), '#7a2230', { spec: 0.2 });
     return Hd;
