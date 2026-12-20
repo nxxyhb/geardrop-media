@@ -6,3 +6,5 @@ REJECTED concept #1: [반전] 세계 규칙('결제하면 사라짐')↔반전(�
 SUBMIT concept #2 manyak/team/2026-12-20/concept.md
 REJECTED concept #2: [AI티/타이밍] 0.0 대사↔되감기 화면 어긋남·'저' 반복 + [타이밍] 5.5→5.9 0.4초·딩동→도착 0.2초 + [반전] 주인이 상자를 보는지 모순·문 앞 위치 모호
 SUBMIT concept #3 manyak/team/2026-12-20/concept.md
+REJECTED concept #3 기록: [타이밍] 딩동 16.1→눈 돌림 16.3 0.2초·기획-11 목록 누락 + [AI티] 0.0 '아 또야.' 화면 어긋남 + [오탈자]
+SUBMIT concept #4 manyak/team/2026-12-20/concept.md
