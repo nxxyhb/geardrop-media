@@ -20,3 +20,4 @@ SUBMIT video #4 manyak/posts/2026-12-20-cart/reel.mp4
 APPROVED video #4: [통과·메모] 자동 측정 통과, 반전 컷 주인 웃음·시선·작은 상자 크기 비교·상자 눈 반응 해소, 경미 메모 3건
 READY manyak/posts/2026-12-20-cart/reel.mp4
 SUBMIT post #1 manyak/team/2026-12-20/post.md
+APPROVED post #1: [통과] EP11 캡션·공유 요청 일치, 영상 해시 video#4 승인본과 일치, 12-21(월) 19:00 예약·게시일 중복 없음
