@@ -21,3 +21,4 @@ APPROVED video #4: [통과·메모] 자동 측정 통과, 반전 컷 주인 웃�
 READY manyak/posts/2026-12-20-cart/reel.mp4
 SUBMIT post #1 manyak/team/2026-12-20/post.md
 APPROVED post #1: [통과] EP11 캡션·공유 요청 일치, 영상 해시 video#4 승인본과 일치, 12-21(월) 19:00 예약·게시일 중복 없음
+SCHEDULED https://app.metricool.com/planner/calendar?blogId=8061293&openWithPostUuid=-3979731272842788172
