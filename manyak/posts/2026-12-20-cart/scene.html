@@ -115,7 +115,9 @@ canvas{position:absolute;left:0;top:0;width:540px;height:960px;}
       const G = b * f - c * e, H = -(a * f - c * d), I = a * e - b * d;
       let det = a * A + b * B + c * C; if (Math.abs(det) < 1e-12) det = 1e-12;
       // inverse transpose = cofactor / det, column-major
-      return new Float32Array([A / det, B / det, C / det, D / det, E / det, F / det, G / det, H / det, I / det]);
+      // (2026-12-20 EP11 video #3 수정) A..I 는 행 우선 cofactor → 열 우선으로 넣어야 inverse-transpose.
+      // 이전엔 [A,B,C,...] 로 넣어 inverse 가 되어, 회전된 물체의 법선이 반대로 돌아 조명이 틀렸음(고개·몸을 돌리면 머리카락이 회색으로 바램).
+      return new Float32Array([A / det, D / det, G / det, B / det, E / det, H / det, C / det, F / det, I / det]);
     },
     apply(m, p) {
       return [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
@@ -630,8 +632,8 @@ function B_(id, p, o) { const b = BX[id]; return cbox(p, b.s, b.c, Object.assign
 // ---------------- 세트 ----------------
 const DOOR_X = 1.9, WALL_Z = -3.0;
 const MAT = [DOOR_X, 0, -2.45];
-const BROWN1 = [DOOR_X + 0.05, 0.03, -2.58], BROWN1_S = [0.5, 0.36, 0.42];
-const SMALL = [DOOR_X - 0.62, 0.03, -2.02], SMALL_S = [0.4, 0.23, 0.3];
+const BROWN1 = [DOOR_X - 0.15, 0.03, -2.45], BROWN1_S = [0.5, 0.36, 0.42];
+const SMALL = [DOOR_X - 0.55, 0.03, -2.72], SMALL_S = [0.21, 0.13, 0.16]; // video #3: 기존 상자(0.5×0.36) 폭 42%·높이 36%
 const SEAT_P = [-0.35, 0, -0.55];
 function room(o) {
   o = o || {};
@@ -646,8 +648,8 @@ function room(o) {
   boxM(M4.I(), [wr + 0.04, 1.12, WALL_Z], [0.08, 2.3, 0.14], '#c79a6b');
   boxM(M4.I(), [DOOR_X, 2.29, WALL_Z], [1.26, 0.08, 0.14], '#c79a6b');
   // open door panel (hinged at right, swung inward)
-  D(m.box, M4.chain(M4.T(wr, 0, WALL_Z + 0.02), M4.RY(-1.25), M4.T(-0.52, 1.1, 0), M4.S(1.04, 2.2, 0.06)), '#d9a877', { spec: 0.3 });
-  D(m.sphere, M4.chain(M4.T(wr, 0, WALL_Z + 0.02), M4.RY(-1.25), M4.T(-0.92, 1.05, 0.06), M4.S(0.06)), '#e8e2d0', { spec: 0.9 });
+  if (!o.noPanel) D(m.box, M4.chain(M4.T(wr, 0, WALL_Z + 0.02), M4.RY(-1.25), M4.T(-0.52, 1.1, 0), M4.S(1.04, 2.2, 0.06)), '#d9a877', { spec: 0.3 });
+  if (!o.noPanel) D(m.sphere, M4.chain(M4.T(wr, 0, WALL_Z + 0.02), M4.RY(-1.25), M4.T(-0.92, 1.05, 0.06), M4.S(0.06)), '#e8e2d0', { spec: 0.9 });
   // hallway (복도 바닥 일부)
   const hall = o.night ? '#8f8a80' : '#c9c3b8';
   D(m.box, M4.chain(M4.T(DOOR_X, -0.04, WALL_Z - 1.2), M4.S(2.6, 0.1, 2.3)), hall, { spec: 0.1, em: o.night ? 0.35 : 0 });
@@ -720,7 +722,12 @@ function person(B, o, hands) {
       D(m.sphere, M4.chain(Bb, M4.T(el[0], el[1], el[2]), M4.S(0.145)), o.shirt, { spec: 0.4 });
       D(m.sphere, M4.chain(Bb, M4.T(h.p[0], h.p[1], h.p[2]), M4.S(0.16)), o.shirt, { spec: 0.4 });
       const hd = v3.norm(v3.sub(h.p, el)); const hp = v3.add(h.p, v3.mul(hd, 0.1));
-      D(m.sphere, M4.chain(Bb, basis(hp, h.n || [0, 1, 0], h.f || [0, 0, 1], 1), M4.S(0.27, 0.15, 0.3)), o.handCol || SKIN, { spec: 0.3 });
+      if (h.open) { const HB = M4.chain(Bb, basis(hp, h.n || [0, 1, 0], h.f || [0, 0, 1], 1));
+        D(m.sphere, M4.mul(HB, M4.S(0.3, 0.075, 0.36)), o.handCol || SKIN, { spec: 0.3 });
+        // 네 손가락을 붙여서 같은 길이로(한 손가락만 세우지 않음) + 옆으로 벌린 엄지 → 흔드는 편 손
+        for (const fx of [-0.105, -0.035, 0.035, 0.105]) D(m.sphere, M4.chain(HB, M4.T(fx, 0, 0.175), M4.S(0.068, 0.062, 0.17)), o.handCol || SKIN, { spec: 0.3 });
+        D(m.sphere, M4.chain(HB, M4.T(0.18 * (h.thumb || 1), 0, 0.0), M4.RY(0.7 * (h.thumb || 1)), M4.S(0.07, 0.06, 0.16)), o.handCol || SKIN, { spec: 0.3 }); }
+      else D(m.sphere, M4.chain(Bb, basis(hp, h.n || [0, 1, 0], h.f || [0, 0, 1], 1), M4.S(0.27, 0.15, 0.3)), o.handCol || SKIN, { spec: 0.3 });
       const LL = v3.len(v3.sub(h.p, sh)); if (LL > (window.__maxReach || 0)) window.__maxReach = LL;
     }
   }
@@ -805,7 +812,7 @@ function setFill(t) {
 // 넓은 샷 바닥 배치 (8개)
 const FLOOR = {
   snk: [1.3, 0, 0.6, -0.3], hood: [0.5, 0, 1.3, -0.1], mug: [1.55, 0, 1.45, -0.35], bag: [-0.3, 0, 1.0, 0.1],
-  pink: [-0.95, 0, 0.75, 0.3], blue: [-1.25, 0, -0.35, 0.45], lime: [1.85, 0, 0.35, -0.5], big: [-1.0, 0, -1.55, 0.25],
+  pink: [-0.95, 0, 0.75, 0.3], blue: [-1.05, 0, -0.35, 0.45], lime: [1.85, 0, 0.35, -0.5], big: [-1.0, 0, -1.55, 0.25],
 };
 const BIG_FRONT = [0.45, 0, 0.55, -0.2]; // 10.6 의자 앞
 function floorBoxes(t, eyeFn, opts) {
@@ -828,7 +835,7 @@ function floorBoxes(t, eyeFn, opts) {
 }
 function brownBoxes(t, withSmall) {
   cbox(BROWN1, BROWN1_S, '#b8834f', { brown: true, yaw: 0.15 });
-  if (withSmall) { const u = clamp((t - T_ARR) / 0.3, 0, 1); cbox(SMALL, SMALL_S, '#b8834f', { brown: true, name: 'small', yaw: -0.35, sq: squash(t, T_ARR + 0.05), scale: 1 + 0.4 * (1 - easeOutBack(u)) * (u < 1 ? 1 : 0) }); }
+  if (withSmall) { cbox(SMALL, SMALL_S, '#b8834f', { brown: true, name: 'small', yaw: -0.2, lift: dropY(t, T_ARR + 0.08, 0.5, 0.12), sq: squash(t, T_ARR + 0.08) }); }
 }
 function tippedCart() {
   const CB = M4.chain(M4.T(CART_P[0] + 0.1, 0, CART_P[2] - 0.15), M4.RY(-0.5), M4.T(-0.5, 0, 0), M4.RZ(0.5), M4.T(0.5, 0, 0));
@@ -851,8 +858,8 @@ function setNotice(t) {
   const wv = smooth(T_WAVE - 0.08, T_WAVE + 0.1, t);
   if (wv > 0) {
     const sw = Math.sin((t - T_WAVE) * 18) * 0.09 * wv;
-    hands = [{ p: [lerp(-0.2, -0.34 + sw, wv), lerp(0.62, 0.86, wv), lerp(0.38, 0.5, wv)], n: [0, 0.2, 1], f: [0, 1, 0], out: [-1, -0.6, 0] },
-             { p: [lerp(0.2, 0.34 + sw, wv), lerp(0.62, 0.86, wv), lerp(0.38, 0.5, wv)], n: [0, 0.2, 1], f: [0, 1, 0], out: [1, -0.6, 0] }];
+    hands = [{ p: [lerp(-0.2, -0.34 + sw, wv), lerp(0.62, 0.86, wv), lerp(0.38, 0.5, wv)], n: [0, 0.2, 1], f: [0, 1, 0], out: [-1, -0.6, 0], open: wv > 0.5, thumb: 1 },
+             { p: [lerp(0.2, 0.34 + sw, wv), lerp(0.62, 0.86, wv), lerp(0.38, 0.5, wv)], n: [0, 0.2, 1], f: [0, 1, 0], out: [1, -0.6, 0], open: wv > 0.5, thumb: -1 }];
   }
   if (t > T_SHAKE && t < T_SHAKE + 0.7) headYaw = Math.sin((t - T_SHAKE) * 22) * 0.35 * Math.exp(-(t - T_SHAKE) * 2.2);
   const talk = t > 9.7 && t < 10.87 ? 0.4 + 0.4 * Math.abs(Math.sin(t * 22)) : 0;
@@ -860,7 +867,7 @@ function setNotice(t) {
   owner(t, { o: { surprise: sur, mouth: t < T_WAVE ? 1.0 : talk, headPitch: -0.1, headYaw, gazeY: -0.3, browTilt: t >= T_WAVE ? -0.15 : 0 }, hands });
   tippedCart();
   const tgt = [SEAT_P[0], 1.5, SEAT_P[2]];
-  const pos = {};
+  const pos = { blue: [-1.3, 0, -0.35, 0.45], bag: [-1.05, 0, 2.05, 0.2] }; // video #3: 자막 줄 옆 눈 피함
   // 가장 큰 상자: 10.6 의자 앞 '쿵'
   const ub = smooth(T_BIG - 0.45, T_BIG, t), F = FLOOR.big, G = [BIG_FRONT[0] + 0.15, 0, BIG_FRONT[2] + 0.45, -0.2];
   pos.big = F.map((v, k) => lerp(v, G[k], ub));
@@ -885,7 +892,7 @@ function setIgnore(t) {
     return { oy: hop(tt, tt0, 0.28, 0.42) + hop(tt, tt0 + 0.45, 0.2, 0.4) };
   } });
 }
-const NEAR_N = { snk: [0.85, 0, 0.55, -0.4], hood: [-1.25, 0, 0.75, 0.3], mug: [0.55, 0, 1.25, -0.3], bag: [-0.95, 0, 1.35, 0.25], pink: [-1.65, 0, 0.0, 0.5], blue: [-1.7, 0, -1.0, 0.7], lime: [1.45, 0, 1.0, -0.6], big: [BIG_FRONT[0] + 0.15, 0, BIG_FRONT[2] + 0.45, -0.2] };
+const NEAR_N = { snk: [0.85, 0, 0.55, -0.4], hood: [-1.25, 0, 0.75, 0.3], mug: [-0.3, 0, 1.95, -0.1], bag: [-0.95, 0, 1.35, 0.25], pink: [-1.65, 0, 0.0, 0.5], blue: [-1.7, 0, -1.0, 0.7], lime: [1.55, 0, 1.0, -0.6], big: [BIG_FRONT[0] + 0.35, 0, BIG_FRONT[2] + 0.6, -0.2] };
 function setNight(t) {
   room({ night: true });
   const press = T_PRESS;
@@ -906,36 +913,38 @@ function setNight(t) {
   const door = [DOOR_X, 0.8, WALL_Z - 0.5];
   floorBoxes(t, (id, p) => turn > 0.5 ? { look: door, wide: 1, gazeAmp: 0.85 } : { look: [SEAT_P[0], 1.4, SEAT_P[2]], wide: 1 }, { pos: Object.assign({}, NEAR_N, { big: [1.55, 0, -0.2, -0.5], hood: [-1.0, 0, 0.45, 0.35], bag: [-0.75, 0, 1.45, 0.3], mug: [0.35, 0, 1.6, -0.1], pink: [-1.45, 0, -0.5, 0.5] }), extra: (id, tt) => tt > T_TURN ? { oy: hop(tt, T_TURN, 0.06, 0.2) } : null });
 }
-const REV_P = { snk: [-1.05, 0, 1.2, 0.35], hood: [-1.6, 0, 0.05, 0.4], mug: [1.85, 0, -0.55, -0.6], bag: [-1.45, 0, -0.6, 0.5], pink: [3.2, 0, 0.6, -0.6], blue: [-3.0, 0, 0.6, 0.7], lime: [0.4, 0, -1.9, 0.1], big: [-1.4, 0, -2.0, 0.4] };
+// video #3 반전 컷 재구성: A(16.8~17.2) 매트 위 기존 상자 옆에 작은 상자 '톡' (크기 비교) → 하드 컷 → B(17.2~18.4) 주인이 작은 상자를 보며 눈웃음 + 앞쪽 상자들 반응
+// 문 밖(복도) 카메라 시선 축: 주인→문. a=옆(+는 화면 왼쪽), b=카메라 쪽
+const REV_CAM = [3.29, 1.3, -4.52];
+const REV_D = (() => { const d = [REV_CAM[0] - SEAT_P[0], REV_CAM[2] - SEAT_P[2]], l = Math.hypot(d[0], d[1]); return [d[0] / l, d[1] / l]; })();
+const REV_AT = (a, b) => { const x = SEAT_P[0] + b * REV_D[0] - a * REV_D[1], z = SEAT_P[2] + b * REV_D[1] + a * REV_D[0]; return [x, 0, z, Math.atan2(REV_CAM[0] - x, REV_CAM[2] - z) + (a > 0 ? -0.25 : 0.25)]; };
+const REV_P = { pink: REV_AT(1.05, 0.3), lime: REV_AT(-0.95, 0.45), mug: REV_AT(0.7, 1.45), snk: REV_AT(-0.75, 1.5), blue: REV_AT(1.35, -0.8), big: REV_AT(-1.45, -1.0), hood: REV_AT(0.55, -1.5), bag: REV_AT(-0.45, -1.7) };
 function setRev(t) {
-  room();
-  // 주인: 몸을 현관 쪽으로 돌리고 작은 상자를 보며 눈웃음 (카트는 이 컷에서 화면 밖)
-  owner(t, { yaw: 0.3, o: { headPitch: 0.22, headYaw: 0.3, gazeX: 1,  gazeY: -0.5, smileEyes: 1, mouth: t > 16.95 && t < 17.85 ? 0.3 + 0.3 * Math.abs(Math.sin(t * 20)) : 0.25 }, hands: H_KNEE });
-  // 매트 위 조명(복도 불빛) + 작은 상자 아래 강조 원
-  D(m.cyl, M4.chain(M4.T(MAT[0], 0.03, MAT[2]), M4.S(1.6, 0.004, 1.1)), '#fff1c8', { alpha: 0.3, em: 1, spec: 0 });
-  const ring = Math.exp(-Math.max(0, t - T_ARR) * 2.2);
-  D(m.cyl, M4.chain(M4.T(SMALL[0], 0.035, SMALL[2]), M4.S(0.75, 0.004, 0.6)), '#fff6b0', { alpha: 0.25 + 0.4 * ring, em: 1, spec: 0 });
+  room({ noPanel: true });
+  // 주인: 몸·고개를 현관 매트(작은 상자) 쪽으로, 눈 뜬 눈웃음
+  const toCam = Math.atan2(REV_D[0], REV_D[1]);
+  owner(t, { yaw: toCam - 0.3, o: { headPitch: 0.25, headYaw: 0.3, bodyYaw: 0, gazeX: 0.6, gazeY: -0.8, sparkle: 1, mouth: t > 16.95 && t < 17.85 ? 0.35 + 0.3 * Math.abs(Math.sin(t * 20)) : 0.45 },
+    hands: H_KNEE });
   brownBoxes(t, true);
-  if (t >= T_ARR && t < T_ARR + 0.5) puffs([SMALL[0], 0.03, SMALL[2]], t, T_ARR, 6, 0.35, 21, '#ffffff');
   const wide = smooth(T_WIDE, T_WIDE + 0.1, t), each = smooth(T_EACH, T_EACH + 0.12, t);
   const ids = Object.keys(FLOOR);
   floorBoxes(t, (id, p) => {
     if (each > 0.5) { // 서로 눈 마주침: 이웃 상자를 봄
       const i = ids.indexOf(id), j = (i % 2 ? i - 1 : i + 1) % ids.length; const q = REV_P[ids[j]];
-      return { look: [q[0], 0.4, q[2]], wide: 1, gazeAmp: 0.8 };
+      return { look: [q[0], 0.4, q[2]], wide: 1, gazeAmp: 0.9 };
     }
-    return { look: [SMALL[0], 0.1, SMALL[2]], wide: 0.4 + 0.6 * wide, gazeAmp: 0.8 };
-  }, { pos: REV_P });
+    return { look: [SMALL[0], 0.1, SMALL[2]], wide: 0.3 + 0.7 * wide, gazeAmp: 0.9 };
+  }, { pos: REV_P, extra: (id, tt) => ({ oy: hop(tt, T_WIDE + (id.length % 3) * 0.04, 0.08, 0.2) }) });
 }
 function setEnd(t) {
   room();
   // 주인이 앞: 작은 갈색 상자를 두 손으로 안고 흡족
   owner(t, { o: { headPitch: 0.1, gazeY: -0.9, smileEyes: 1, mouth: 0.2 }, hands: [
-    { p: [-0.17, 0.9, 0.46], n: [0.6, 1, 0.2], f: [0, 0.2, 1], out: [-1, -0.6, -0.2] },
-    { p: [0.17, 0.9, 0.46], n: [-0.6, 1, 0.2], f: [0, 0.2, 1], out: [1, -0.6, -0.2] }] });
+    { p: [-0.14, 0.74, 0.46], n: [0.6, 1, 0.2], f: [0, 0.2, 1], out: [-1, -0.6, -0.2] },
+    { p: [0.14, 0.74, 0.46], n: [-0.6, 1, 0.2], f: [0, 0.2, 1], out: [1, -0.6, -0.2] }] });
   const Bw = SEAT(SEAT_P[0], SEAT_P[2], 0);
-  const sp = W(Bw, [0, 0.94, 0.54]);
-  cbox(sp, SMALL_S, '#b8834f', { brown: true, yaw: 0.1 });
+  const sp = W(Bw, [0, 0.76, 0.54]); // video #3: 턱 아래 → 가슴 높이
+  cbox(sp, SMALL_S, "#b8834f", { brown: true, yaw: 0.1, name: "held" });
   tippedCart();
   cbox(BROWN1, BROWN1_S, '#b8834f', { brown: true, yaw: 0.15 });
   // 뒤로 큰 상자들 눈 감고 풀 죽음
@@ -957,8 +966,7 @@ const SHOTS = [
   { t0: 8.65, w: 4, snap: true, target: (t) => ({ pos: [0.05, 0.5, 3.9 - (t - 8.65) * 0.1], look: [-0.25, 1.15, -0.6], fov: 54 }) },
   { t0: 11.6, w: 4, snap: true, target: (t) => ({ pos: [2.7, 3.6, 4.3 - (t - 11.6) * 0.1], look: [-0.1, 1.05, -0.5], fov: 46 }) },
   { t0: 13.85, w: 6, snap: true, target: (t) => ({ pos: [0.2, 1.65, 4.1 - (t - 13.85) * 0.12], look: [0.0, 1.05, -0.4], fov: 48 }) },
-  { t0: 16.8, w: 9, snap: true, target: (t) => { const u = smooth(16.95, 17.35, t); const A = { pos: [1.2, 0.95, 0.4], look: [SMALL[0], 0.16, SMALL[2]], fov: 40 }, Z = { pos: [0.3, 2.0, 5.9 - (t - 16.8) * 0.12], look: [0.36, 0.74, -1.2], fov: 50 };
-    return { pos: A.pos.map((v, k) => lerp(v, Z.pos[k], u)), look: A.look.map((v, k) => lerp(v, Z.look[k], u)), fov: lerp(A.fov, Z.fov, u) }; } },
+  { t0: 16.8, w: 9, snap: true, target: (t) => { const k = (t - 16.8) * 0.08; return { pos: [3.29 - 0.68 * k, 1.3, -4.52 + 0.74 * k], look: [-0.072, 0.9, -0.704], fov: 56 }; } }, // 반전 한 컷(16.8~18.4): 복도에서 문 너머로 주인+기존 상자+작은 상자를 함께
   { t0: 18.4, w: 5, snap: true, target: (t) => ({ pos: [-0.25, 2.0, 3.9 - (t - 18.4) * 0.15], look: [-0.2, 1.12, -0.8], fov: 50 }) },
 ];
 const SHAKES = [[T_SNK, 0.02], [T_HOOD, 0.01], [T_MUG, 0.01], [T_BAG, 0.012], [T_BURST, 0.05], [T_BIG, 0.06], [T_ARR, 0.015]];
@@ -969,6 +977,7 @@ function shakeAt(t) {
 function envAt(t, sc) {
   const day = { light: [0.4, 1.0, 0.9], fogNear: 14, fogFar: 50, skyTop: [0.96, 0.9, 0.84], skyBot: [0.98, 0.93, 0.88], fog: [0.97, 0.93, 0.88], amb: [1.05, 1.02, 1.0], gnd: [0.72, 0.68, 0.62] };
   const night = { light: [0.2, 0.6, 1.0], fogNear: 8, fogFar: 30, skyTop: [0.1, 0.12, 0.22], skyBot: [0.14, 0.15, 0.26], fog: [0.12, 0.13, 0.22], amb: [0.8, 0.82, 1.0], gnd: [0.42, 0.42, 0.55] };
+  if (sc === 'rev') return Object.assign({}, day, { light: [0.3, 1.0, -0.6] }); // 문 쪽 카메라: 빛도 문 쪽에서
   return sc === 'night' ? night : day;
 }
 function scene(t) {

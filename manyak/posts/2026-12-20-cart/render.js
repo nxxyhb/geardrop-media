@@ -31,7 +31,9 @@ const path = require('path');
       await stage.screenshot({ path: path.join(fdir, `f${String(i).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
       if (i % 60 === 0) console.log(`frame ${i}/${n} ${((Date.now() - t0) / 1000).toFixed(0)}s`);
     }
-    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(fdir, 'f%05d.jpg'), '-c:v', 'libx264', '-crf', '18', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', tmp], { stdio: ['ignore', 'inherit', 'inherit'] });
+    const nf = fs.readdirSync(fdir).filter(f => f.endsWith('.jpg')).length; console.log('frames on disk', nf, '/', n);
+    if (nf !== n) throw new Error('frame count mismatch');
+    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-start_number', '0', '-i', path.join(fdir, 'f%05d.jpg'), '-fps_mode', 'passthrough', '-c:v', 'libx264', '-crf', '18', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', tmp], { stdio: ['ignore', 'inherit', 'inherit'] });
     await new Promise((res, rej) => ff.on('close', c => c === 0 ? res() : rej(new Error('ffmpeg ' + c))));
     fs.rmSync(fdir, { recursive: true, force: true });
     fs.renameSync(tmp, out);

@@ -44,7 +44,9 @@
       const G = b * f - c * e, H = -(a * f - c * d), I = a * e - b * d;
       let det = a * A + b * B + c * C; if (Math.abs(det) < 1e-12) det = 1e-12;
       // inverse transpose = cofactor / det, column-major
-      return new Float32Array([A / det, B / det, C / det, D / det, E / det, F / det, G / det, H / det, I / det]);
+      // (2026-12-20 EP11 video #3 수정) A..I 는 행 우선 cofactor → 열 우선으로 넣어야 inverse-transpose.
+      // 이전엔 [A,B,C,...] 로 넣어 inverse 가 되어, 회전된 물체의 법선이 반대로 돌아 조명이 틀렸음(고개·몸을 돌리면 머리카락이 회색으로 바램).
+      return new Float32Array([A / det, D / det, G / det, B / det, E / det, H / det, C / det, F / det, I / det]);
     },
     apply(m, p) {
       return [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
