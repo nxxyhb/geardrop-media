@@ -1,0 +1,1019 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>만약에 EP11 담아만 둔 장바구니 물건들이 방을 점령한다면</title>
+<style>
+/* 만약에 공통 HUD v2 (EP04~) — 계정 주인 지시 '가운데 정렬' (CSS 540x960 기준)
+   모든 글자 블록: 가로 중심 270px, text-align:center, 가로 100..440px 안(폭 최대 340px).
+   가운데 배치는 바깥 래퍼(.row: left:0; right:0; flex; justify-content:center)로만.
+   애니메이션(scale·translateY)은 안쪽 요소(.in)에만. translateX(-50%)·left 고정값 금지.
+   세로: 배지 118 · 제목 142(2줄, ≤34px) · 카운터 제목 바로 아래 · 팝 300~460 · 자막 640.
+   위 115px 위·아래 720px 아래 중요한 글자 금지. 검사: window.hudCheck() (engine.js), crop=880:1920:100:0 */
+html,body{margin:0;padding:0;background:#000;}
+#stage{position:relative;width:540px;height:960px;overflow:hidden;font-family:'Noto Sans CJK KR','Noto Sans KR',sans-serif;font-weight:900;}
+canvas{position:absolute;left:0;top:0;width:540px;height:960px;}
+.row{position:absolute;left:0;right:0;display:flex;justify-content:center;pointer-events:none;}
+.row>.in{max-width:340px;text-align:center;word-break:keep-all;}
+#badgeRow{top:118px;}
+#badge{display:inline-block;border:2.5px solid #fff;border-radius:10px;padding:1px 10px 3px;font-size:15px;color:#fff;background:rgba(255,107,129,.92);letter-spacing:.5px;box-shadow:0 2px 6px rgba(0,0,0,.35);}
+#titleRow{top:144px;}
+#title{font-size:30px;line-height:1.18;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.55),0 0 12px rgba(0,0,0,.55);-webkit-text-stroke:1.5px rgba(0,0,0,.6);paint-order:stroke fill;}
+#title .y{color:#ffe14d;}
+#counterRow{top:222px;}
+#counter{color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.6);transform-origin:center top;display:flex;flex-direction:column;align-items:center;}
+#counter .lab{font-size:17px;display:inline-block;background:rgba(0,0,0,.55);padding:2px 9px;border-radius:8px;}
+#counter .num{font-size:48px;line-height:1.05;-webkit-text-stroke:5px #111;paint-order:stroke fill;white-space:nowrap;}
+#counter .num small{font-size:26px;margin-left:3px;}
+#counter .sub{font-size:15px;margin-top:4px;color:#ffe14d;-webkit-text-stroke:3px #111;paint-order:stroke fill;}
+#popRow{top:338px;}
+#pop{font-size:44px;color:#fff;-webkit-text-stroke:7px #111;paint-order:stroke fill;white-space:nowrap;transform-origin:center center;}
+#subRow{top:640px;}
+#sub{font-size:29px;line-height:1.25;color:#fff;-webkit-text-stroke:6px #000;paint-order:stroke fill;}
+#sub .q{color:#ffe14d;}
+#endRow{top:300px;opacity:0;}
+#end{width:320px;color:#fff;transform-origin:center center;}
+#end .card{background:rgba(20,20,28,.82);border:3px solid #fff;border-radius:24px;padding:20px 12px 18px;box-shadow:0 10px 30px rgba(0,0,0,.45);}
+#end .ep{display:inline-block;font-size:32px;border:3px solid #fff;border-radius:14px;padding:2px 14px 6px;background:#ff6b81;}
+#end .share{font-size:25px;line-height:1.32;margin-top:14px;color:#ffe14d;word-break:keep-all;}
+#end .next{font-size:17px;margin-top:12px;color:#ddd;font-weight:700;}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;}
+
+</style>
+<style>
+  /* concept 1080 좌표 → CSS(÷2): 제목 y250~400 → 125~200 · 말풍선·팝 y450~560 → 225~280 · 엔딩 y430~570 → 215~ · 자막 640 */
+  #titleRow{top:126px;}
+  #title{font-size:30px;line-height:1.22;}
+  #bubRow{top:226px;}
+  #bub{position:relative;display:inline-block;font-size:28px;line-height:1.2;color:#1d1d26;background:#fff;border:3px solid #1d1d26;border-radius:22px;padding:6px 20px 9px;white-space:nowrap;transform-origin:center bottom;box-shadow:0 5px 12px rgba(0,0,0,.28);}
+  #bub:after{content:'';position:absolute;left:50%;bottom:-15px;margin-left:-11px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:15px solid #1d1d26;}
+  #popRow{top:224px;}
+  #pop{font-size:33px;line-height:1.2;color:#ffe14d;-webkit-text-stroke:7px #111;paint-order:stroke fill;white-space:nowrap;}
+  #rew{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.14) 0 3px,rgba(0,0,0,0) 3px 9px);}
+  #endRow{top:120px;}
+  #end{width:320px;}
+  #end .card{padding:10px 10px 10px;}
+  #end .ep{font-size:22px;}
+  #end .share{font-size:22px;line-height:1.3;margin-top:8px;}
+  #end .next{font-size:15px;margin-top:8px;color:#fff;}
+  body.hudonly, body.hudonly #stage{background:transparent !important;}
+  body.hudonly canvas{visibility:hidden;}
+</style></head>
+<body><div id="stage">
+<canvas id="c" width="1080" height="1920"></canvas>
+<div id="rew"></div>
+<div class="row" id="badgeRow"><div class="in"><span id="badge" class="t">만약에 EP11</span></div></div>
+<div class="row" id="titleRow"><div class="in t" id="title">만약 담아만 둔 물건이<br><span class="y">방을 점령한다면?</span></div></div>
+<div class="row" id="bubRow"><div class="in"><span class="t" id="bub">일단 담아둘게~</span></div></div>
+<div class="row" id="popRow"><div class="in t" id="pop">양말 득템~</div></div>
+<div class="row" id="subRow"><div class="in t" id="sub"></div></div>
+<div class="row" id="endRow"><div class="in" id="end"><div class="card"><div class="ep t">만약에 EP11</div><div class="share t">맨날 '일단 담아둘게~' 하는<br>친구한테 보내기</div><div class="next t">다음 만약에는 목요일 저녁 7시</div></div></div></div>
+<div id="flash"></div>
+</div>
+<script>
+// 만약에 3D mini engine (WebGL1, no dependencies)
+// Usage: const E = MiniEngine(canvas); E.begin(cam); E.draw(mesh, matrix, opts); E.end();
+(function (global) {
+  'use strict';
+  // ---------- math (column-major 4x4) ----------
+  const M4 = {
+    I() { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; return m; },
+    mul(a, b) {
+      const o = new Float32Array(16);
+      for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+        let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+        o[c * 4 + r] = s;
+      }
+      return o;
+    },
+    T(x, y, z) { const m = M4.I(); m[12] = x; m[13] = y; m[14] = z; return m; },
+    S(x, y, z) { const m = M4.I(); m[0] = x; m[5] = (y === undefined ? x : y); m[10] = (z === undefined ? x : z); return m; },
+    RX(a) { const m = M4.I(), c = Math.cos(a), s = Math.sin(a); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; },
+    RY(a) { const m = M4.I(), c = Math.cos(a), s = Math.sin(a); m[0] = c; m[2] = -s; m[8] = s; m[10] = c; return m; },
+    RZ(a) { const m = M4.I(), c = Math.cos(a), s = Math.sin(a); m[0] = c; m[1] = s; m[4] = -s; m[5] = c; return m; },
+    persp(fovy, asp, n, f) {
+      const t = 1 / Math.tan(fovy / 2), m = new Float32Array(16);
+      m[0] = t / asp; m[5] = t; m[10] = (f + n) / (n - f); m[11] = -1; m[14] = 2 * f * n / (n - f); return m;
+    },
+    lookAt(e, c, u) {
+      let zx = e[0] - c[0], zy = e[1] - c[1], zz = e[2] - c[2];
+      let l = Math.hypot(zx, zy, zz); zx /= l; zy /= l; zz /= l;
+      let xx = u[1] * zz - u[2] * zy, xy = u[2] * zx - u[0] * zz, xz = u[0] * zy - u[1] * zx;
+      l = Math.hypot(xx, xy, xz); xx /= l; xy /= l; xz /= l;
+      const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+      const m = M4.I();
+      m[0] = xx; m[4] = xy; m[8] = xz; m[1] = yx; m[5] = yy; m[9] = yz; m[2] = zx; m[6] = zy; m[10] = zz;
+      m[12] = -(xx * e[0] + xy * e[1] + xz * e[2]);
+      m[13] = -(yx * e[0] + yy * e[1] + yz * e[2]);
+      m[14] = -(zx * e[0] + zy * e[1] + zz * e[2]);
+      return m;
+    },
+    // chain helper: M4.chain(T(...), RY(...), S(...))
+    chain(...ms) { let o = ms[0]; for (let i = 1; i < ms.length; i++) o = M4.mul(o, ms[i]); return o; },
+    normal3(m) {
+      const a = m[0], b = m[4], c = m[8], d = m[1], e = m[5], f = m[9], g = m[2], h = m[6], i = m[10];
+      const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+      const D = -(b * i - c * h), E = a * i - c * g, F = -(a * h - b * g);
+      const G = b * f - c * e, H = -(a * f - c * d), I = a * e - b * d;
+      let det = a * A + b * B + c * C; if (Math.abs(det) < 1e-12) det = 1e-12;
+      // inverse transpose = cofactor / det, column-major
+      return new Float32Array([A / det, B / det, C / det, D / det, E / det, F / det, G / det, H / det, I / det]);
+    },
+    apply(m, p) {
+      return [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
+    }
+  };
+
+  // ---------- helpers ----------
+  function hex(h) { const n = parseInt(h.replace('#', ''), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+  function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const easeOutBack = (t) => { t = clamp(t, 0, 1); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+
+  // ---------- mesh generators (non-indexed) ----------
+  function sphereGeo(lat, lon, thetaMax) {
+    thetaMax = thetaMax || Math.PI;
+    const P = [], N = [], U = [];
+    const pt = (i, j) => {
+      const th = i / lat * thetaMax, ph = j / lon * Math.PI * 2;
+      const x = Math.sin(th) * Math.sin(ph), y = Math.cos(th), z = Math.sin(th) * Math.cos(ph);
+      return [x * 0.5, y * 0.5, z * 0.5, x, y, z, j / lon, 1 - i / lat];
+    };
+    for (let i = 0; i < lat; i++) for (let j = 0; j < lon; j++) {
+      const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1);
+      for (const v of [a, b, c, a, c, d]) { P.push(v[0], v[1], v[2]); N.push(v[3], v[4], v[5]); U.push(v[6], v[7]); }
+    }
+    return { P, N, U };
+  }
+  // EP10 v4: 볼 빵빵 머리 — 구의 아래쪽을 좌우로 넓힌 한 덩어리 메시(따로 붙인 볼 구 없음)
+  function puffDeform(x, y, z, k) {
+    const b = Math.exp(-Math.pow((y + 0.38) / 0.32, 2)) * k;
+    return [x * (1 + 0.2 * b), y - 0.03 * b * Math.abs(x), z * (1 + 0.07 * b * Math.abs(x))];
+  }
+  function puffHeadGeo(k, lat, lon) {
+    const P = [], N = [], U = [];
+    const S = (th, ph) => { const x = Math.sin(th) * Math.sin(ph), y = Math.cos(th), z = Math.sin(th) * Math.cos(ph); return puffDeform(x, y, z, k); };
+    const pt = (i, j) => {
+      const th = i / lat * Math.PI, ph = j / lon * Math.PI * 2, e = 1e-3;
+      const q = S(th, ph); const a = S(th + e, ph), b = S(th - e, ph), c = S(th, ph + e), d = S(th, ph - e);
+      const t1 = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], t2 = [c[0] - d[0], c[1] - d[1], c[2] - d[2]];
+      let n = [t1[1] * t2[2] - t1[2] * t2[1], t1[2] * t2[0] - t1[0] * t2[2], t1[0] * t2[1] - t1[1] * t2[0]];
+      let l = Math.hypot(n[0], n[1], n[2]);
+      if (l < 1e-9) n = [0, Math.cos(th) > 0 ? 1 : -1, 0]; else { n = n.map(v => v / l); if (n[0] * q[0] + n[1] * q[1] + n[2] * q[2] < 0) n = n.map(v => -v); }
+      return [q[0] * 0.5, q[1] * 0.5, q[2] * 0.5, n[0], n[1], n[2], j / lon, 1 - i / lat];
+    };
+    for (let i = 0; i < lat; i++) for (let j = 0; j < lon; j++) {
+      const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1);
+      for (const v of [a, b, c, a, c, d]) { P.push(v[0], v[1], v[2]); N.push(v[3], v[4], v[5]); U.push(v[6], v[7]); }
+    }
+    return { P, N, U };
+  }
+  function pushFlatTri(G, a, b, c, ua, ub, uc) {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    for (const p of [a, b, c]) { G.P.push(p[0], p[1], p[2]); G.N.push(nx, ny, nz); }
+    G.U.push(...(ua || [0, 0]), ...(ub || [1, 0]), ...(uc || [1, 1]));
+  }
+  function boxGeo() {
+    const G = { P: [], N: [], U: [] };
+    const f = (a, b, c, d) => { pushFlatTri(G, a, b, c, [0, 0], [1, 0], [1, 1]); pushFlatTri(G, a, c, d, [0, 0], [1, 1], [0, 1]); };
+    const h = 0.5, v = (x, y, z) => [x * h, y * h, z * h];
+    f(v(-1, -1, 1), v(1, -1, 1), v(1, 1, 1), v(-1, 1, 1));
+    f(v(1, -1, -1), v(-1, -1, -1), v(-1, 1, -1), v(1, 1, -1));
+    f(v(1, -1, 1), v(1, -1, -1), v(1, 1, -1), v(1, 1, 1));
+    f(v(-1, -1, -1), v(-1, -1, 1), v(-1, 1, 1), v(-1, 1, -1));
+    f(v(-1, 1, 1), v(1, 1, 1), v(1, 1, -1), v(-1, 1, -1));
+    f(v(-1, -1, -1), v(1, -1, -1), v(1, -1, 1), v(-1, -1, 1));
+    return G;
+  }
+  // cylinder along y, height 1 (-0.5..0.5); rTop/rBot radius; smooth sides
+  function cylGeo(seg, rTop, rBot, caps, flat, noise) {
+    const G = { P: [], N: [], U: [] };
+    const R = rng(77);
+    const jit = [];
+    for (let j = 0; j <= seg; j++) jit.push(j === seg ? jit[0] : 1 + (noise ? (R() - 0.5) * noise : 0));
+    const slope = (rBot - rTop);
+    for (let j = 0; j < seg; j++) {
+      const a0 = j / seg * Math.PI * 2, a1 = (j + 1) / seg * Math.PI * 2;
+      const p = (a, r, y, k) => [Math.sin(a) * r * jit[k], y, Math.cos(a) * r * jit[k]];
+      const b0 = p(a0, rBot, -0.5, j), b1 = p(a1, rBot, -0.5, j + 1), t0 = p(a0, rTop, 0.5, j), t1 = p(a1, rTop, 0.5, j + 1);
+      if (flat) {
+        pushFlatTri(G, b0, b1, t1, [j / seg, 0], [(j + 1) / seg, 0], [(j + 1) / seg, 1]);
+        if (rTop > 0.0001) pushFlatTri(G, b0, t1, t0, [j / seg, 0], [(j + 1) / seg, 1], [j / seg, 1]);
+      } else {
+        const n = (a) => { const nx = Math.sin(a), nz = Math.cos(a), ny = slope; const l = Math.hypot(nx, ny, nz); return [nx / l, ny / l, nz / l]; };
+        const n0 = n(a0), n1 = n(a1);
+        const tri = [[b0, n0, [j / seg, 0]], [b1, n1, [(j + 1) / seg, 0]], [t1, n1, [(j + 1) / seg, 1]], [b0, n0, [j / seg, 0]], [t1, n1, [(j + 1) / seg, 1]], [t0, n0, [j / seg, 1]]];
+        for (const [pp, nn, uu] of tri) { G.P.push(...pp); G.N.push(...nn); G.U.push(...uu); }
+      }
+      if (caps) {
+        if (rTop > 0.0001) { const c = [0, 0.5, 0]; for (const [pp, uu] of [[c, [0.5, 0.5]], [t0, [0, 0]], [t1, [1, 0]]]) { G.P.push(...pp); G.N.push(0, 1, 0); G.U.push(...uu); } }
+        const c = [0, -0.5, 0]; for (const [pp, uu] of [[c, [0.5, 0.5]], [b1, [1, 0]], [b0, [0, 0]]]) { G.P.push(...pp); G.N.push(0, -1, 0); G.U.push(...uu); }
+      }
+    }
+    return G;
+  }
+  // disc in XY plane facing +z, radius 0.5
+  function discGeo(seg) {
+    const G = { P: [], N: [], U: [] };
+    for (let j = 0; j < seg; j++) {
+      const a0 = j / seg * Math.PI * 2, a1 = (j + 1) / seg * Math.PI * 2;
+      const pts = [[0, 0], [Math.cos(a0) * 0.5, Math.sin(a0) * 0.5], [Math.cos(a1) * 0.5, Math.sin(a1) * 0.5]];
+      for (const p of pts) { G.P.push(p[0], p[1], 0); G.N.push(0, 0, 1); G.U.push(p[0] + 0.5, p[1] + 0.5); }
+    }
+    return G;
+  }
+  function quadGeo() {
+    const G = { P: [], N: [], U: [] };
+    const v = [[-0.5, -0.5, 0, 0], [0.5, -0.5, 1, 0], [0.5, 0.5, 1, 1], [-0.5, -0.5, 0, 0], [0.5, 0.5, 1, 1], [-0.5, 0.5, 0, 1]];
+    for (const p of v) { G.P.push(p[0], p[1], 0); G.N.push(0, 0, 1); G.U.push(p[2], p[3]); }
+    return G;
+  }
+  // triangular prism (triangle kimbap shape) axis z, slightly rounded by bevel
+  function prismGeo() {
+    const G = { P: [], N: [], U: [] };
+    const tri = [[0, 0.5], [-0.5, -0.36], [0.5, -0.36]];
+    const d = 0.19;
+    const F = tri.map(p => [p[0], p[1], d]), B = tri.map(p => [p[0], p[1], -d]);
+    pushFlatTri(G, F[0], F[1], F[2], [0.5, 1], [0, 0], [1, 0]);
+    pushFlatTri(G, B[0], B[2], B[1], [0.5, 1], [1, 0], [0, 0]);
+    for (let i = 0; i < 3; i++) {
+      const j = (i + 1) % 3;
+      pushFlatTri(G, F[i], B[i], B[j]); pushFlatTri(G, F[i], B[j], F[j]);
+    }
+    return G;
+  }
+
+  function MiniEngine(canvas) {
+    const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true, alpha: false });
+    if (!gl) throw new Error('no webgl');
+    gl.getExtension('OES_standard_derivatives');
+    const VS = `attribute vec3 aP;attribute vec3 aN;attribute vec2 aU;uniform mat4 uM;uniform mat4 uVP;uniform mat3 uNM;
+      varying vec3 vN;varying vec3 vW;varying vec2 vU;
+      void main(){vec4 w=uM*vec4(aP,1.0);vW=w.xyz;vN=uNM*aN;vU=aU;gl_Position=uVP*w;}`;
+    const FS = `precision highp float;varying vec3 vN;varying vec3 vW;varying vec2 vU;
+      uniform vec3 uC;uniform vec3 uCam;uniform vec3 uL;uniform vec3 uFog;uniform vec3 uSky;uniform vec3 uGnd;
+      uniform float uFN;uniform float uFF;uniform float uA;uniform float uEm;uniform float uSp;uniform float uTx;uniform sampler2D uT;uniform vec2 uTR;
+      void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 base=uC;float a=uA;
+        if(uTx>0.5){vec4 t=texture2D(uT,vU*uTR);base*=t.rgb;a*=t.a;}
+        if(a<0.01)discard;
+        vec3 V=normalize(uCam-vW);vec3 L=normalize(uL);float ndl=max(dot(N,L),0.0);
+        vec3 amb=mix(uGnd,uSky,N.y*0.5+0.5);vec3 H=normalize(L+V);
+        float sp=pow(max(dot(N,H),0.0),48.0)*uSp;float rim=pow(1.0-max(dot(N,V),0.0),3.0)*0.32;
+        vec3 c=base*(amb*0.62+ndl*vec3(1.0,0.97,0.92)*0.72)+vec3(sp)+rim*vec3(1.0,0.96,0.92);
+        c=mix(c,base,uEm);
+        float d=length(uCam-vW);float f=clamp((d-uFN)/(uFF-uFN),0.0,1.0);f=f*f;
+        c=mix(c,uFog,f);gl_FragColor=vec4(c,a);}`;
+    const BVS = `attribute vec2 aP;varying float vY;void main(){vY=aP.y*0.5+0.5;gl_Position=vec4(aP,0.999,1.0);}`;
+    const BFS = `precision mediump float;varying float vY;uniform vec3 uTop;uniform vec3 uBot;void main(){gl_FragColor=vec4(mix(uBot,uTop,smoothstep(0.0,1.0,vY)),1.0);}`;
+    function prog(vs, fs) {
+      const p = gl.createProgram();
+      for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+        const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+        gl.attachShader(p, sh);
+      }
+      gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name] = gl.getUniformLocation(p, info.name); }
+      return { p, u, aP: gl.getAttribLocation(p, 'aP'), aN: gl.getAttribLocation(p, 'aN'), aU: gl.getAttribLocation(p, 'aU') };
+    }
+    const MP = prog(VS, FS), BP = prog(BVS, BFS);
+    const bgBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bgBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+
+    function mesh(G) {
+      const mk = (a) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); return b; };
+      return { p: mk(G.P), n: mk(G.N), u: mk(G.U), count: G.P.length / 3 };
+    }
+    const meshes = {
+      sphere: mesh(sphereGeo(16, 24)),
+      hemi: mesh(sphereGeo(8, 24, Math.PI / 2)),
+      box: mesh(boxGeo()),
+      cyl: mesh(cylGeo(18, 0.5, 0.5, true)),
+      cone: mesh(cylGeo(18, 0.0, 0.5, true)),
+      disc: mesh(discGeo(28)),
+      quad: mesh(quadGeo()),
+      prism: mesh(prismGeo()),
+      mountain: mesh(cylGeo(28, 0.0, 0.5, false, true, 0.18)),
+    };
+    meshes.puffHead = [1, 2, 3, 4, 5, 6].map(i => mesh(puffHeadGeo(i / 6, 24, 36)));
+    function texture(drawFn, w, h, repeat) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d'); drawFn(ctx, w, h);
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+      return t;
+    }
+    let list = [], cam = null, env = null;
+    function begin(c, e) { list = []; cam = c; env = e; }
+    function draw(m, mat, color, o) {
+      o = o || {};
+      list.push({ m, mat, color: typeof color === 'string' ? hex(color) : color, a: o.alpha === undefined ? 1 : o.alpha, em: o.em || 0, sp: o.spec === undefined ? 0.35 : o.spec, tex: o.tex || null, tr: o.tr || [1, 1], tp: (o.alpha !== undefined && o.alpha < 1) || o.transparent });
+    }
+    function end() {
+      const W = canvas.width, H = canvas.height;
+      gl.viewport(0, 0, W, H);
+      gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      // background gradient
+      gl.disable(gl.DEPTH_TEST); gl.useProgram(BP.p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bgBuf); gl.enableVertexAttribArray(BP.aP); gl.vertexAttribPointer(BP.aP, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform3fv(BP.u.uTop, env.skyTop); gl.uniform3fv(BP.u.uBot, env.skyBot); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disableVertexAttribArray(BP.aP);
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+      gl.useProgram(MP.p);
+      const proj = M4.persp(cam.fov * Math.PI / 180, W / H, cam.near || 0.05, cam.far || 3000);
+      const view = M4.lookAt(cam.pos, cam.look, cam.up || [0, 1, 0]);
+      const vp = M4.mul(proj, view);
+      const U = MP.u;
+      gl.uniformMatrix4fv(U.uVP, false, vp); gl.uniform3fv(U.uCam, cam.pos); gl.uniform3fv(U.uL, env.light);
+      gl.uniform3fv(U.uFog, env.fog); gl.uniform3fv(U.uSky, env.amb); gl.uniform3fv(U.uGnd, env.gnd);
+      gl.uniform1f(U.uFN, env.fogNear); gl.uniform1f(U.uFF, env.fogFar); gl.uniform1i(U.uT, 0);
+      for (const a of [MP.aP, MP.aN, MP.aU]) gl.enableVertexAttribArray(a);
+      const op = list.filter(d => !d.tp), tr = list.filter(d => d.tp);
+      const dist = (d) => { const p = [d.mat[12], d.mat[13], d.mat[14]]; return Math.hypot(p[0] - cam.pos[0], p[1] - cam.pos[1], p[2] - cam.pos[2]); };
+      tr.sort((a, b) => dist(b) - dist(a));
+      let lastMesh = null;
+      const run = (d) => {
+        if (d.m !== lastMesh) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, d.m.p); gl.vertexAttribPointer(MP.aP, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, d.m.n); gl.vertexAttribPointer(MP.aN, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, d.m.u); gl.vertexAttribPointer(MP.aU, 2, gl.FLOAT, false, 0, 0);
+          lastMesh = d.m;
+        }
+        gl.uniformMatrix4fv(U.uM, false, d.mat); gl.uniformMatrix3fv(U.uNM, false, M4.normal3(d.mat));
+        gl.uniform3fv(U.uC, d.color); gl.uniform1f(U.uA, d.a); gl.uniform1f(U.uEm, d.em); gl.uniform1f(U.uSp, d.sp);
+        if (d.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, d.tex); gl.uniform1f(U.uTx, 1); gl.uniform2fv(U.uTR, d.tr); } else gl.uniform1f(U.uTx, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, d.m.count);
+      };
+      gl.disable(gl.BLEND); gl.depthMask(true);
+      op.forEach(run);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      tr.forEach(run);
+      gl.depthMask(true); gl.disable(gl.BLEND);
+      return vp;
+    }
+    return { gl, meshes, texture, begin, draw, end, M4, hex };
+  }
+
+  // ---------- spring camera (deterministic) ----------
+  // shots: [{t0, target(t) -> {pos,look,fov}, w (omega)}]; returns camera at time t
+  function springCamera(shots, t, extraShake) {
+    let si = 0; for (let i = 0; i < shots.length; i++) if (t >= shots[i].t0) si = i;
+    const S = shots[si], w = S.w || 6, dt = 1 / 120;
+    const tgt0 = S.target(S.t0);
+    let pos = tgt0.pos.slice(), look = tgt0.look.slice(), fov = tgt0.fov || 40, vp = [0, 0, 0], vl = [0, 0, 0], vf = 0;
+    if (S.snap) { const c = S.target(t); return Object.assign({}, c, { fov: c.fov || 40 }); }
+    for (let tt = S.t0; tt < t; tt += dt) {
+      const g = S.target(Math.min(tt + dt, t));
+      for (let k = 0; k < 3; k++) {
+        vp[k] += (w * w * (g.pos[k] - pos[k]) - 2 * w * vp[k]) * dt; pos[k] += vp[k] * dt;
+        vl[k] += (w * w * (g.look[k] - look[k]) - 2 * w * vl[k]) * dt; look[k] += vl[k] * dt;
+      }
+      const gf = g.fov || 40; vf += (w * w * (gf - fov) - 2 * w * vf) * dt; fov += vf * dt;
+    }
+    if (extraShake) { pos = pos.map((v, k) => v + extraShake[k]); look = look.map((v, k) => v + extraShake[k] * 0.6); }
+    return { pos, look, fov };
+  }
+
+  // ---------- character (series standard) ----------
+  // o: {sit 0..1 (legs forward, put base at seat height - 0.46),
+  //     legSpread (rad, 대자 눕기), shirt, hair:'bob'|'short', hairColor, pants, surprise 0..1, mouth 0..1, eyeDots 0..1, headYaw, headPitch, bodyYaw, blink 0..1, hood, vest, armL, armR (angles), talk, smileEyes 0..1(눈웃음), puff 0..1(볼 빵빵·입 다묾), sparkle 0..1(반짝눈), frown 0..1(처진 눈썹·일그러진 입)}
+  function drawCharacter(E, base, o) {
+    const { M4 } = E; const m = E.meshes; const D = (mesh, mat, c, op) => E.draw(mesh, mat, c, op);
+    const skin = '#f3cdb8', pants = o.pants || '#26262e';
+    const B = M4.mul(base, M4.RY(o.bodyYaw || 0));
+    const sp = { spec: 0.45 };
+    // legs + shoes
+    for (const s of [-1, 1]) {
+      const lk = (o.legSwing || 0) * s - (o.sit || 0) * Math.PI / 2;
+      const L = M4.chain(B, M4.T(0.12 * s, 0.46, 0), M4.RZ((o.legSpread || 0) * s), M4.RX(lk));
+      D(m.cyl, M4.chain(L, M4.T(0, -0.22, 0), M4.S(0.17, 0.46, 0.17)), pants, sp);
+      D(m.sphere, M4.chain(L, M4.T(0, -0.44, 0.05), M4.S(0.2, 0.12, 0.28)), '#3a3a44', sp);
+    }
+    // body
+    const shirt = o.shirt || '#ff6b81';
+    D(m.sphere, M4.chain(B, M4.T(0, 0.8, 0), M4.S(0.64, 0.74, 0.54)), shirt, sp);
+    if (o.vest) {
+      D(m.sphere, M4.chain(B, M4.T(0, 0.8, 0.012), M4.S(0.665, 0.72, 0.56)), o.vest, sp);
+      D(m.sphere, M4.chain(B, M4.T(0, 0.86, 0.2), M4.S(0.2, 0.5, 0.18)), '#ffffff', sp);
+      D(m.box, M4.chain(B, M4.T(0.16, 0.95, 0.265), M4.RX(-0.3), M4.S(0.12, 0.06, 0.02)), '#ffffff', { spec: 0.1 });
+    }
+    if (o.hood) {
+      D(m.sphere, M4.chain(B, M4.T(0, 1.1, -0.16), M4.S(0.5, 0.22, 0.3)), shirt, sp);
+      // pocket (o.noPocket: 배 주머니 생략 — 입술처럼 보일 때)
+      if (!o.noPocket) D(m.sphere, M4.chain(B, M4.T(0, 0.66, 0.245), M4.S(0.3, 0.11, 0.05)), o.pocket || '#ef5a72', sp);
+    }
+    // arms (o.noArms: 장면에서 limb로 직접 그림 — 손바닥 누르기·무릎 위 손 등)
+    if (!o.noArms) for (const s of [-1, 1]) {
+      const ang = s < 0 ? (o.armL || [0.25, 0]) : (o.armR || [0.25, 0]);
+      const A = M4.chain(B, M4.T(0.3 * s, 1.0, 0), M4.RZ(ang[0] * s), M4.RX(-ang[1]));
+      D(m.cyl, M4.chain(A, M4.T(0, -0.2, 0), M4.S(0.14, 0.42, 0.14)), shirt, sp);
+      D(m.sphere, M4.chain(A, M4.T(0, -0.44, 0), M4.S(0.17)), skin, sp);
+    }
+    // head
+    const Hd = M4.chain(B, M4.T(0, 1.12, 0), M4.RY(o.headYaw || 0), M4.RX(o.headPitch || 0), M4.RZ(o.headRoll || 0), M4.T(0, 0.36, 0));
+    const hr = 0.88; // diameter
+    const puffK = clamp(o.puff || 0, 0, 1), puffI = Math.round(puffK * 6);
+    D(puffI > 0 ? m.puffHead[puffI - 1] : m.sphere, M4.mul(Hd, M4.S(hr)), skin, { spec: 0.25 });
+    const hairC = o.hairColor || '#1d1d22';
+    if (o.hair === 'short') {
+      D(m.hemi, M4.chain(Hd, M4.T(0, 0.02, -0.02), M4.RX(-0.25), M4.S(0.93, 0.95, 0.93)), hairC, { spec: 0.5 });
+    } else {
+      D(m.hemi, M4.chain(Hd, M4.T(0, 0.0, 0), M4.RX(-0.12), M4.S(0.95)), hairC, { spec: 0.55 });
+      D(m.sphere, M4.chain(Hd, M4.T(0, -0.08, -0.09), M4.S(0.93, 0.82, 0.84)), hairC, { spec: 0.55 });
+    }
+    const sur = o.surprise || 0, dots = o.eyeDots || 0, blink = o.blink || 0;
+    const eyeS = (1 + sur * 0.3) * (1 - dots * 0.62);
+    const happy = o.smileEyes || 0, puffC = o.puff || 0, spark = o.sparkle || 0;
+    for (const s of [-1, 1]) {
+      const ey = M4.chain(Hd, M4.T(0.15 * s + (o.gazeX || 0) * 0.045, -0.09 + (o.gazeY || 0) * 0.03, 0.392));
+      if (happy > 0.5) {
+        // 눈웃음: 위로 볼록한 아치(∩) — 촘촘히 겹친 납작 구 17개로 매끈한 곡선(EP10 v2)
+        for (let k = 0; k <= 16; k++) { const a = Math.PI * (0.06 + 0.88 * k / 16); D(m.sphere, M4.chain(ey, M4.T(Math.cos(a) * 0.085, Math.sin(a) * 0.06 - 0.02, 0.015), M4.RZ(a - Math.PI / 2), M4.S(0.026, 0.034, 0.03)), '#16161b', { spec: 0.6 }); }
+      } else {
+        D(m.sphere, M4.mul(ey, M4.S(0.12 * eyeS * (1 + spark * 0.15), 0.17 * eyeS * (1 + spark * 0.15) * (1 - blink * 0.9), 0.07)), '#16161b', { spec: 0.9 });
+        if (dots < 0.5 && blink < 0.5) D(m.sphere, M4.chain(ey, M4.T(0.025 * eyeS, 0.04 * eyeS, 0.03), M4.S(0.045 * eyeS * (1 + spark * 0.8))), '#ffffff', { em: 0.8 });
+        if (spark > 0.5 && blink < 0.5) D(m.sphere, M4.chain(ey, M4.T(-0.03 * eyeS, -0.045 * eyeS, 0.03), M4.S(0.028 * eyeS)), '#ffffff', { em: 0.8 });
+      }
+      if (puffI > 0) {
+        // 볼 빵빵(EP10 v4): 머리 메시 자체가 넓어짐 → 홍조는 그 표면 위 점에 표면 방향으로 납작하게 붙임
+        const kq = puffI / 6, dir = [0.5 * s, -0.42, 0.76], dl = Math.hypot(dir[0], dir[1], dir[2]);
+        const q = puffDeform(dir[0] / dl, dir[1] / dl, dir[2] / dl, kq).map(v => v * 0.5 * hr);
+        const ry = Math.atan2(q[0], q[2]), rx = -Math.atan2(q[1] * 0.6, Math.hypot(q[0], q[2]));
+        D(m.sphere, M4.chain(Hd, M4.T(q[0] * 0.99, q[1] * 0.99, q[2] * 0.99), M4.RY(ry), M4.RX(rx), M4.S(0.12, 0.06, 0.03)), '#ff98a8', { em: 0.3, spec: 0.1 });
+      } else D(m.sphere, M4.chain(Hd, M4.T(0.25 * s, -0.2, 0.3), M4.S(0.13, 0.07, 0.04)), '#ff98a8', { em: 0.3, spec: 0.1 });
+      const frw = o.frown || 0; // 처진 눈썹(안쪽 위로, 바깥 아래로)
+      const br = M4.chain(Hd, M4.T(0.15 * s, 0.035 + sur * 0.05 + happy * 0.03 + frw * 0.02, 0.405), M4.RZ((o.browTilt || 0) * s - sur * 0.18 * s - frw * 0.42 * s), M4.S(0.12, 0.026, 0.03));
+      D(m.box, br, hairC, { spec: 0.1 });
+    }
+    D(m.sphere, M4.chain(Hd, M4.T(0, -0.17, 0.41 + puffC * 0.02), M4.S(0.065, 0.055, 0.05)), '#e9b39c', { spec: 0.3 });
+    const mo = clamp(o.mouth || 0, 0, 1.2);
+    const frn = o.frown || 0;
+    if (frn > 0.3 && puffC <= 0.3) {
+      // 일그러진 입: 아래로 처진 물결(∩ 모양 + 비뚤어짐), 살짝 벌림
+      for (let k = 0; k <= 14; k++) { const u = k / 14, x = (u - 0.5) * 0.24; const y = -0.3 - mo * 0.01 + Math.cos((u - 0.5) * Math.PI) * 0.035 * frn + Math.sin(u * Math.PI * 3) * 0.008 * frn;
+        D(m.sphere, M4.chain(Hd, M4.T(x, y, 0.37), M4.S(0.024, 0.024 + mo * 0.03, 0.03)), '#7a2230', { spec: 0.2 }); }
+    } else if (puffC > 0.3) D(m.sphere, M4.chain(Hd, M4.T(0, -0.3, 0.37 + puffC * 0.05), M4.S(0.07, 0.025, 0.04)), '#7a2230', { spec: 0.2 }); // 꼭 다문 입
+    else D(m.sphere, M4.chain(Hd, M4.T(0, -0.285 - mo * 0.02, 0.33), M4.S(0.11 + mo * 0.05, 0.035 + mo * 0.12, 0.05)), '#7a2230', { spec: 0.2 });
+    return Hd;
+  }
+
+
+  // ---------- basis matrix: up = local +y, fwd = local +z (character faces +z) ----------
+  function basis(pos, up, fwd, s) {
+    const n = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const Y = n(up); const d = fwd[0] * Y[0] + fwd[1] * Y[1] + fwd[2] * Y[2];
+    let Z = n([fwd[0] - Y[0] * d, fwd[1] - Y[1] * d, fwd[2] - Y[2] * d]);
+    const X = [Y[1] * Z[2] - Y[2] * Z[1], Y[2] * Z[0] - Y[0] * Z[2], Y[0] * Z[1] - Y[1] * Z[0]];
+    s = s || 1; const m = M4.I();
+    m[0] = X[0] * s; m[1] = X[1] * s; m[2] = X[2] * s; m[4] = Y[0] * s; m[5] = Y[1] * s; m[6] = Y[2] * s;
+    m[8] = Z[0] * s; m[9] = Z[1] * s; m[10] = Z[2] * s; m[12] = pos[0]; m[13] = pos[1]; m[14] = pos[2];
+    return m;
+  }
+  // ---------- crowd mini person (5 draws; height ~1, faces +z; o.pitch looks up) ----------
+  function drawMini(E, base, o) {
+    const { M4 } = E; const m = E.meshes; o = o || {};
+    E.draw(m.sphere, M4.chain(base, M4.T(0, 0.33, 0), M4.S(0.42, 0.52, 0.36)), o.shirt || '#4f8cff', { spec: 0.4 });
+    const Hd = M4.chain(base, M4.T(0, 0.72, 0), M4.RY(o.yaw || 0), M4.RX(-(o.pitch || 0)), M4.T(0, 0.12, 0));
+    E.draw(m.sphere, M4.mul(Hd, M4.S(0.5)), o.skin || '#f3cdb8', { spec: 0.25 });
+    E.draw(m.hemi, M4.chain(Hd, M4.RX(-0.25), M4.S(0.53)), o.hair || '#1d1d22', { spec: 0.5 });
+    for (const s of [-1, 1]) E.draw(m.sphere, M4.chain(Hd, M4.T(0.09 * s, -0.03, 0.225), M4.S(0.075, 0.11, 0.05)), '#111116', { spec: 0.9 });
+  }
+  // ---------- HUD check (가운데 정렬 규칙) ----------
+  // 보이는(누적 opacity>0.05) 글자 요소(.t)마다 {text, cx, left, right, top, bottom, ok}.
+  // 기준: |cx-270| ≤ 4, left ≥ 100, right ≤ 440 (CSS 540x960)
+  function hudCheck() {
+    const st = document.getElementById('stage'), sr = st.getBoundingClientRect();
+    const out = [];
+    for (const el of st.querySelectorAll('.t')) {
+      const txt = (el.innerText || '').trim(); if (!txt) continue;
+      let op = 1, n = el;
+      while (n && n !== st) { const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden') { op = 0; break; } op *= parseFloat(cs.opacity); n = n.parentElement; }
+      if (op <= 0.05) continue;
+      const r = el.getBoundingClientRect();
+      const left = r.left - sr.left, right = r.right - sr.left, cx = (left + right) / 2;
+      out.push({ text: txt.replace(/\s+/g, ' '), cx: +cx.toFixed(1), left: +left.toFixed(1), right: +right.toFixed(1), top: +(r.top - sr.top).toFixed(1), bottom: +(r.bottom - sr.top).toFixed(1), ok: Math.abs(cx - 270) <= 4 && left >= 100 && right <= 440 });
+    }
+    return out;
+  }
+  // 글자가 maxW(px)를 넘으면 글자 크기를 줄임 (base px에서 시작)
+  function fitText(el, base, maxW, minPx) {
+    let fs = base; el.style.fontSize = fs + 'px';
+    while (el.scrollWidth > maxW && fs > (minPx || 12)) { fs -= 1; el.style.fontSize = fs + 'px'; }
+    return fs;
+  }
+  global.hudCheck = hudCheck;
+  global.MiniEngine = MiniEngine;
+  global.ME = { M4, hex, rng, clamp, lerp, smooth, easeOutBack, springCamera, drawCharacter, drawMini, basis, hudCheck, fitText };
+})(window);
+
+</script>
+<script>
+'use strict';
+const { M4, rng, clamp, lerp, smooth, easeOutBack, springCamera, drawCharacter, basis, fitText } = ME;
+const E = MiniEngine(document.getElementById('c'));
+const m = E.meshes, D = (...a) => E.draw(...a);
+const DURATION = 19.9;
+const $ = (id) => document.getElementById(id);
+if (/hudonly/.test(location.search)) document.body.classList.add('hudonly');
+const v3 = { add: (a, b) => a.map((x, k) => x + b[k]), sub: (a, b) => a.map((x, k) => x - b[k]), mul: (a, s) => a.map((x) => x * s), len: (a) => Math.hypot(a[0], a[1], a[2]), lerp: (a, b, u) => a.map((x, k) => x + (b[k] - x) * u), norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return a.map(x => x / l); } };
+const SKIN = '#f3cdb8';
+const OW_O = { shirt: '#5ccf7a', noPocket: true, pants: '#3b4a5a', hood: true }; // 주인: 초록 후드티, 단발
+let ACT = { heads: [] };
+
+// ---------------- timeline (concept #4 비트 시트) ----------------
+function sceneAt(t) {
+  if (t < 0.8) return 'open';
+  if (t < 3.4) return 'cart';
+  if (t < 5.9) return 'fill';
+  if (t < 8.65) return 'wide';
+  if (t < 11.6) return 'notice';
+  if (t < 13.85) return 'ignore';
+  if (t < 16.8) return 'night';
+  if (t < 18.4) return 'rev';
+  return 'end';
+}
+const T_B0 = 1.8, T_SNK = 2.4, T_BLINK = 2.8, T_LOOK1 = 3.45, T_HOOD = 3.9, T_MUG = 4.3, T_BAG = 4.7, T_TILT = 5.3, T_BURST = 5.9;
+const T_ENVY = 7.45; // '문 앞에' 실측 끝 ≈7.56 (검수 메모: TTS 실측에 맞춤)
+const T_WAVE = 9.7, T_SHAKE = 10.1, T_BIG = 10.6, T_HOP = 12.4, T_PRESS = 15.5, T_DONG = 15.9, T_TURN = 16.3, T_ARR = 16.8, T_WIDE = 17.2, T_EACH = 17.6, T_GLANCE = 18.9, T_SIGH = 19.3;
+
+// ---------------- textures ----------------
+const tex = (w, h, fn, rep) => E.texture(fn, w, h, rep);
+const TX = {
+  floor: tex(256, 256, (c, w, h) => { c.fillStyle = '#e8cfa8'; c.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#e2c69c' : '#ecd5b0'; c.fillRect(0, i * 64, w, 62); c.fillStyle = '#cfb088'; c.fillRect(0, i * 64 + 62, w, 2); c.fillRect((i * 97) % w, i * 64, 2, 62); } }, true),
+  wall: tex(128, 128, (c, w, h) => { c.fillStyle = '#f6eadf'; c.fillRect(0, 0, w, h); c.fillStyle = '#efdccb'; for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 2, h); }, true),
+  wire: tex(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#c9d2dc'; c.lineWidth = 7; for (let i = 0; i <= 4; i++) { const p = i * w / 4; c.beginPath(); c.moveTo(p, 0); c.lineTo(p, h); c.stroke(); c.beginPath(); c.moveTo(0, p); c.lineTo(w, p); c.stroke(); } }, false),
+  mat: tex(128, 64, (c, w, h) => { c.fillStyle = '#6d7f5b'; c.fillRect(0, 0, w, h); c.fillStyle = '#5c6d4c'; for (let x = 0; x < w; x += 8) c.fillRect(x, 0, 3, h); c.fillStyle = '#8a9a72'; c.fillRect(0, 0, w, 5); c.fillRect(0, h - 5, w, 5); }, false),
+  rug: tex(128, 128, (c, w, h) => { c.fillStyle = '#9fc6e8'; c.fillRect(0, 0, w, h); c.fillStyle = '#b8d6f0'; c.fillRect(10, 10, w - 20, h - 20); c.fillStyle = '#9fc6e8'; c.fillRect(22, 22, w - 44, h - 44); }, false),
+};
+
+// ---------------- helpers ----------------
+const W = (B, p) => M4.apply(B, p);
+function sph(p, r, col, o) { D(m.sphere, M4.chain(M4.T(p[0], p[1], p[2]), M4.S(r)), col, o || { spec: 0.35 }); }
+function box(p, s, col, o, rotY) { D(m.box, M4.chain(M4.T(p[0], p[1], p[2]), M4.RY(rotY || 0), M4.S(s[0], s[1], s[2])), col, o || { spec: 0.2 }); }
+function boxM(B, p, s, col, o) { D(m.box, M4.chain(B, M4.T(p[0], p[1], p[2]), M4.S(s[0], s[1], s[2])), col, o || { spec: 0.2 }); }
+function limbL(B, a, b, r, col) { const d = v3.sub(b, a), L = v3.len(d); if (L < 1e-4) return; D(m.cyl, M4.chain(B, basis(v3.lerp(a, b, 0.5), d, [0.31, 0.17, 1], 1), M4.S(r, L, r)), col, { spec: 0.4 }); }
+function shadow(x, y, z, r, a) { D(m.cyl, M4.chain(M4.T(x, y + 0.004, z), M4.S(2 * r, 0.004, 2 * r)), '#3a2a22', { alpha: a, spec: 0, em: 0 }); }
+function dropY(t, t0, h, dur) { if (t < t0) { const u = clamp((t0 - t) / dur, 0, 1); return h * u * u; } const d = t - t0; return Math.max(0, Math.sin(d * 14) * 0.08 * h * Math.exp(-d * 9)); }
+function squash(t, t0) { const d = t - t0; if (d < 0) return 1; return 1 - 0.2 * Math.sin(Math.min(1, d / 0.22) * Math.PI) * Math.exp(-d * 4); }
+function hop(t, t0, h, dur) { const u = (t - t0) / dur; if (u < 0 || u > 1) return 0; return 4 * h * u * (1 - u); }
+function puffs(c, t, t0, n, R0, seed, col) {
+  const u = (t - t0) / 0.7; if (u < 0 || u > 1) return; const r = rng(seed);
+  for (let i = 0; i < n; i++) { const a = r() * 6.283, rr = R0 * (0.3 + 0.9 * smooth(0, 0.6, u)) * (0.6 + r() * 0.6);
+    sph([c[0] + Math.cos(a) * rr, c[1] + 0.05 + r() * 0.2 * u, c[2] + Math.sin(a) * rr * 0.6], (0.08 + r() * 0.08) * (1 - u * 0.5), col || '#f6efe6', { alpha: 0.5 * (1 - u), spec: 0, em: 0.3 }); }
+}
+
+// ---------------- 상자 (눈 달린 단색 직육면체 / 눈 없는 갈색 택배) ----------------
+// p: 바닥 중심, s:[w,h,d], o:{yaw, eyes:0..1(등장), open 0..1, lid 0..1(지친 눈꺼풀), gx, gy(-1..1), wide 0..1, sq, roll, look:[world target]}
+function cbox(p, s, col, o) {
+  o = o || {};
+  const sq = o.sq || 1;
+  const B = M4.chain(M4.T(p[0], p[1] + (o.lift || 0), p[2]), M4.RY(o.yaw || 0), M4.RZ(o.roll || 0), M4.S(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)));
+  const [w, h, d] = s;
+  boxM(B, [0, h / 2, 0], [w, h, d], col, { spec: 0.35 });
+  if (o.brown) {
+    boxM(B, [0, h + 0.002, 0], [w * 0.22, 0.006, d * 1.002], '#e9cf9c', { spec: 0.5 });
+    boxM(B, [0, h * 0.82, d / 2 + 0.002], [w * 0.22, h * 0.36, 0.006], '#e9cf9c', { spec: 0.5 });
+    boxM(B, [0, h + 0.001, 0], [w * 0.98, 0.004, 0.012], '#8a5f36', { spec: 0 });
+    return B;
+  }
+  // 윗면 덮개 선(단색 상자도 상자로 읽히게)
+  boxM(B, [0, h + 0.002, 0], [w * 0.98, 0.006, 0.014], '#000000', { alpha: 0.18, spec: 0 });
+  const ey = o.eyes === undefined ? 1 : o.eyes;
+  if (ey <= 0.01) return B;
+  let gx = o.gx || 0, gy = o.gy || 0;
+  if (o.look) { // world 목표 → 상자 로컬 방향
+    const Bi = M4.chain(M4.T(p[0], p[1], p[2]), M4.RY(o.yaw || 0));
+    const c = W(Bi, [0, h * 0.68, d / 2]);
+    const dir = v3.norm(v3.sub(o.look, c)); const yaw = o.yaw || 0;
+    const rx = [Math.cos(yaw), 0, -Math.sin(yaw)];
+    gx = clamp((dir[0] * rx[0] + dir[2] * rx[2]) * 1.6, -1, 1); gy = clamp(dir[1] * 1.6, -1, 1);
+  }
+  const es = Math.min(w, h) * 0.17 * ey * (1 + (o.wide || 0) * 0.35);
+  const open = o.open === undefined ? 1 : o.open;
+  for (const k of [-1, 1]) {
+    const ex = k * w * 0.2 + gx * es * 0.45, eyy = h * 0.66 + gy * es * 0.35;
+    const P = M4.chain(B, M4.T(ex, eyy, d / 2 + 0.004));
+    D(m.sphere, M4.mul(P, M4.S(es * 0.78, es * 1.12 * Math.max(0.08, open), es * 0.35)), '#16161b', { spec: 0.9 });
+    if (open > 0.4) D(m.sphere, M4.chain(P, M4.T(es * 0.18, es * 0.3 * open, es * 0.14), M4.S(es * 0.32)), '#ffffff', { em: 0.85 });
+    if (o.wide > 0.5 && open > 0.4) D(m.sphere, M4.chain(P, M4.T(-es * 0.2, -es * 0.32, es * 0.14), M4.S(es * 0.17)), '#ffffff', { em: 0.85 });
+    const lid = o.lid || 0;
+    if (lid > 0.01) D(m.box, M4.chain(P, M4.T(0, es * (1.15 - lid * 0.95), es * 0.18), M4.S(es * 1.9, es * 1.15, es * 0.12)), col, { spec: 0.35 });
+  }
+  return B;
+}
+// 상자 목록(색·크기). id: snk 운동화, hood 후드티, mug 머그잔, bag 가방, pink, blue, lime, big(가장 큰)
+const BX = {
+  snk: { s: [0.88, 0.46, 0.58], c: '#ff8a3c' },
+  hood: { s: [0.62, 0.38, 0.46], c: '#9b7bff' },
+  mug: { s: [0.38, 0.38, 0.38], c: '#2fc4b2' },
+  bag: { s: [0.52, 0.48, 0.4], c: '#ffc93c' },
+  pink: { s: [0.62, 0.6, 0.5], c: '#ff7fae' },
+  blue: { s: [0.66, 0.52, 0.55], c: '#4f8cff' },
+  lime: { s: [0.46, 0.46, 0.44], c: '#8fd14a' },
+  big: { s: [1.15, 1.05, 0.85], c: '#ff5d5d' },
+};
+function B_(id, p, o) { const b = BX[id]; return cbox(p, b.s, b.c, o); }
+
+// ---------------- 세트 ----------------
+const DOOR_X = 1.9, WALL_Z = -3.0;
+const MAT = [DOOR_X, 0, -2.45];
+const BROWN1 = [DOOR_X + 0.05, 0.03, -2.58], BROWN1_S = [0.5, 0.36, 0.42];
+const SMALL = [DOOR_X - 0.4, 0.03, -2.15], SMALL_S = [0.36, 0.2, 0.28];
+const SEAT_P = [-0.35, 0, -0.55];
+function room(o) {
+  o = o || {};
+  D(m.box, M4.chain(M4.T(0, -0.05, 0), M4.S(14, 0.1, 12)), '#ffffff', { tex: TX.floor, tr: [5, 4], spec: 0.15 });
+  // back wall with door opening (x DOOR_X±0.55, h 2.25)
+  const wl = DOOR_X - 0.55, wr = DOOR_X + 0.55;
+  D(m.box, M4.chain(M4.T((wl - 7) / 2, 2.0, WALL_Z - 0.05), M4.S(wl + 7, 4.0, 0.1)), '#ffffff', { tex: TX.wall, tr: [4, 2], spec: 0.05 });
+  D(m.box, M4.chain(M4.T((wr + 7) / 2, 2.0, WALL_Z - 0.05), M4.S(7 - wr, 4.0, 0.1)), '#ffffff', { tex: TX.wall, tr: [2, 2], spec: 0.05 });
+  D(m.box, M4.chain(M4.T(DOOR_X, 3.12, WALL_Z - 0.05), M4.S(1.1, 1.75, 0.1)), '#ffffff', { tex: TX.wall, tr: [1, 1], spec: 0.05 });
+  // door frame
+  boxM(M4.I(), [wl - 0.04, 1.12, WALL_Z], [0.08, 2.3, 0.14], '#c79a6b');
+  boxM(M4.I(), [wr + 0.04, 1.12, WALL_Z], [0.08, 2.3, 0.14], '#c79a6b');
+  boxM(M4.I(), [DOOR_X, 2.29, WALL_Z], [1.26, 0.08, 0.14], '#c79a6b');
+  // open door panel (hinged at right, swung inward)
+  D(m.box, M4.chain(M4.T(wr, 0, WALL_Z + 0.02), M4.RY(-1.25), M4.T(-0.52, 1.1, 0), M4.S(1.04, 2.2, 0.06)), '#d9a877', { spec: 0.3 });
+  D(m.sphere, M4.chain(M4.T(wr, 0, WALL_Z + 0.02), M4.RY(-1.25), M4.T(-0.92, 1.05, 0.06), M4.S(0.06)), '#e8e2d0', { spec: 0.9 });
+  // hallway (복도 바닥 일부)
+  const hall = o.night ? '#8f8a80' : '#c9c3b8';
+  D(m.box, M4.chain(M4.T(DOOR_X, -0.04, WALL_Z - 1.2), M4.S(2.6, 0.1, 2.3)), hall, { spec: 0.1, em: o.night ? 0.35 : 0 });
+  D(m.box, M4.chain(M4.T(DOOR_X, 1.6, WALL_Z - 2.3), M4.S(3, 3.2, 0.1)), o.night ? '#a59a82' : '#e6dccb', { spec: 0.05, em: o.night ? 0.45 : 0 });
+  // mat
+  D(m.box, M4.chain(M4.T(MAT[0], 0.012, MAT[2]), M4.S(1.15, 0.024, 0.7)), '#ffffff', { tex: TX.mat, spec: 0.05 });
+  // window (left back)
+  boxM(M4.I(), [-1.9, 2.1, WALL_Z + 0.01], [1.3, 1.0, 0.04], '#ffffff', { spec: 0.4 });
+  boxM(M4.I(), [-1.9, 2.1, WALL_Z + 0.03], [1.16, 0.86, 0.02], o.night ? '#1d2550' : '#9fd6ff', { em: o.night ? 0.6 : 0.4, spec: 0.6 });
+  boxM(M4.I(), [-1.9, 2.1, WALL_Z + 0.045], [0.04, 0.86, 0.01], '#ffffff');
+  if (o.night) { sph([-1.62, 2.38, WALL_Z + 0.05], 0.06, '#fff6c8', { em: 1, spec: 0 }); }
+  // desk (back left)
+  const dk = [-1.65, 0, -2.35];
+  boxM(M4.I(), [dk[0], 0.76, dk[2]], [1.5, 0.06, 0.7], '#c99766', { spec: 0.4 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) boxM(M4.I(), [dk[0] + sx * 0.68, 0.37, dk[2] + sz * 0.28], [0.06, 0.74, 0.06], '#a87a50');
+  boxM(M4.I(), [dk[0] - 0.35, 0.95, dk[2] - 0.1], [0.42, 0.3, 0.04], '#3a3f4a', { spec: 0.6 }); // 모니터
+  boxM(M4.I(), [dk[0] - 0.35, 0.8, dk[2] - 0.1], [0.08, 0.06, 0.08], '#3a3f4a');
+  D(m.cyl, M4.chain(M4.T(dk[0] + 0.45, 0.86, dk[2] + 0.05), M4.S(0.1, 0.14, 0.1)), '#ffb3c1', { spec: 0.5 }); // 컵
+  // rug
+  D(m.box, M4.chain(M4.T(0.2, 0.006, 0.4), M4.S(3.0, 0.012, 2.0)), '#ffffff', { tex: TX.rug, spec: 0.05 });
+  // plant
+  D(m.cyl, M4.chain(M4.T(-2.7, 0.22, -2.4), M4.S(0.36, 0.44, 0.36)), '#e98b5a', { spec: 0.3 });
+  sph([-2.7, 0.7, -2.4], 0.32, '#58b368'); sph([-2.62, 0.95, -2.35], 0.22, '#4ea65e');
+}
+function chair(x, z, yaw) {
+  const B = M4.chain(M4.T(x, 0, z), M4.RY(yaw || 0));
+  boxM(B, [0, 0.42, 0], [0.56, 0.08, 0.54], '#4a4f5c', { spec: 0.5 });
+  boxM(B, [0, 0.82, -0.3], [0.54, 0.64, 0.08], '#4a4f5c', { spec: 0.5 });
+  D(m.cyl, M4.chain(B, M4.T(0, 0.2, 0), M4.S(0.07, 0.38, 0.07)), '#2d3038');
+  D(m.cyl, M4.chain(B, M4.T(0, 0.03, 0), M4.S(0.5, 0.04, 0.5)), '#2d3038');
+}
+// 카트 (로컬 원점 = 바닥 중심, 바구니 y 0.45~1.05, 폭 1.0, 깊이 0.7). tilt: z축 기울기
+function cart(B) {
+  const wire = { tex: TX.wire, tr: [1, 1], transparent: true, spec: 0.6 };
+  D(m.box, M4.chain(B, M4.T(0, 0.75, 0), M4.S(1.0, 0.6, 0.7)), '#ffffff', wire);
+  boxM(B, [0, 0.46, 0], [1.0, 0.025, 0.7], '#aeb8c4', { spec: 0.6 });
+  for (const sx of [-1, 1]) { boxM(B, [sx * 0.5, 1.05, 0], [0.03, 0.03, 0.72], '#b6c0cc', { spec: 0.7 }); }
+  for (const sz of [-1, 1]) { boxM(B, [0, 1.05, sz * 0.35], [1.02, 0.03, 0.03], '#b6c0cc', { spec: 0.7 }); }
+  // handle (+x side)
+  D(m.cyl, M4.chain(B, M4.T(0.62, 1.12, 0), M4.RX(Math.PI / 2), M4.S(0.05, 0.74, 0.05)), '#ff5d73', { spec: 0.5 });
+  for (const sz of [-1, 1]) limbL(B, [0.5, 1.0, sz * 0.35], [0.62, 1.12, sz * 0.35], 0.03, '#b6c0cc');
+  // legs + wheels
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    limbL(B, [sx * 0.42, 0.45, sz * 0.3], [sx * 0.42, 0.08, sz * 0.3], 0.03, '#9aa6b2');
+    D(m.cyl, M4.chain(B, M4.T(sx * 0.42, 0.06, sz * 0.3), M4.RX(Math.PI / 2), M4.S(0.11, 0.05, 0.11)), '#2b2b33', { spec: 0.4 });
+  }
+}
+const CART_P = [0.75, 0, -0.55];
+// 카트 안 상자 로컬 위치 (바구니 바닥 0.47)
+const IN_CART = { snk: [0.0, 0.47, 0.02], hood: [0.04, 0.93, 0.0], mug: [-0.22, 1.31, 0.04], bag: [0.2, 1.31, -0.02] };
+
+// ---------------- 사람 ----------------
+function person(B, o, hands) {
+  o = Object.assign({}, OW_O, o || {});
+  if (hands) o.noArms = true;
+  const Hd = drawCharacter(E, B, o);
+  const sc = Math.hypot(B[0], B[1], B[2]);
+  // 흰 무선 이어폰
+  for (const s of [-1, 1]) D(m.sphere, M4.chain(Hd, M4.T(0.43 * s, -0.08, 0.04), M4.S(0.075, 0.09, 0.075)), '#ffffff', { spec: 0.9, em: 0.15 });
+  if (hands) {
+    const Bb = M4.mul(B, M4.RY(o.bodyYaw || 0));
+    for (let i = 0; i < 2; i++) {
+      const s = i ? 1 : -1, h = hands[i]; if (!h) continue;
+      const sh = [0.3 * s, 1.02, 0];
+      const L = v3.len(v3.sub(h.p, sh)), seg = 0.32;
+      const out = v3.norm(h.out || [0.6 * s, -0.4, -0.3]);
+      const b = Math.sqrt(Math.max(0, seg * seg - (L / 2) * (L / 2)));
+      const el = v3.add(v3.lerp(sh, h.p, 0.5), v3.mul(out, b));
+      limbL(Bb, sh, el, 0.14, o.shirt); limbL(Bb, el, h.p, 0.14, o.shirt);
+      D(m.sphere, M4.chain(Bb, M4.T(el[0], el[1], el[2]), M4.S(0.145)), o.shirt, { spec: 0.4 });
+      D(m.sphere, M4.chain(Bb, M4.T(h.p[0], h.p[1], h.p[2]), M4.S(0.16)), o.shirt, { spec: 0.4 });
+      const hd = v3.norm(v3.sub(h.p, el)); const hp = v3.add(h.p, v3.mul(hd, 0.1));
+      D(m.sphere, M4.chain(Bb, basis(hp, h.n || [0, 1, 0], h.f || [0, 0, 1], 1), M4.S(0.27, 0.15, 0.3)), o.handCol || SKIN, { spec: 0.3 });
+      const LL = v3.len(v3.sub(h.p, sh)); if (LL > (window.__maxReach || 0)) window.__maxReach = LL;
+    }
+  }
+  ACT.heads.push({ who: 'owner', p: W(Hd, [0, 0, 0]), r: 0.44 * sc });
+  return Hd;
+}
+const SEAT = (x, z, yaw) => M4.chain(M4.T(x, 0, z), M4.RY(yaw || 0));
+const H_KNEE = [{ p: [-0.2, 0.62, 0.38], n: [0, 1, 0], f: [0, 0, 1] }, { p: [0.2, 0.62, 0.38], n: [0, 1, 0], f: [0, 0, 1] }];
+// 폰 (로컬: 손 앞). press 0..1 → 화면 밝기
+function phone(Bb, p, glow, tiltX) {
+  const P = M4.chain(Bb, M4.T(p[0], p[1], p[2]), M4.RX(tiltX === undefined ? -0.9 : tiltX));
+  D(m.box, M4.mul(P, M4.S(0.17, 0.3, 0.025)), '#2b2d36', { spec: 0.8 });
+  D(m.box, M4.chain(P, M4.T(0, 0, -0.014), M4.S(0.15, 0.27, 0.005)), [0.55 + glow * 0.4, 0.8 + glow * 0.2, 1.0], { em: 0.9, spec: 0.2 });
+}
+function owner(t, pose) {
+  const B = SEAT(SEAT_P[0], SEAT_P[2], pose.yaw || 0);
+  chair(SEAT_P[0], SEAT_P[2], pose.yaw || 0);
+  const Bm = pose.lean ? M4.chain(B, M4.T(0, 0.46, -0.1), M4.RX(-pose.lean), M4.T(0, -0.46, 0.1)) : B;
+  const o = Object.assign({ sit: 1 }, pose.o || {});
+  const Hd = person(Bm, o, pose.hands);
+  if (pose.phone) phone(M4.mul(Bm, M4.RY(o.bodyYaw || 0)), pose.phone, pose.glow || 0, pose.phoneTilt);
+  return Hd;
+}
+// 주인 포즈들
+const P_SURPRISE = (t) => ({ o: { surprise: 1, mouth: 1.0, headPitch: -0.12, gazeY: -0.4 }, hands: H_KNEE });
+const PH_R = [0.08, 0.86, 0.46]; // 폰 든 오른손
+function P_PHONE(t, press, smile) {
+  const dip = press ? -0.035 * Math.exp(-Math.pow((t - press) / 0.08, 2)) : 0;
+  return { o: { headPitch: 0.14, gazeY: -0.9, smileEyes: smile ? 1 : 0, mouth: 0.15, blink: Math.exp(-Math.pow((t - T_BLINK) / 0.06, 2)) },
+    hands: [H_KNEE[0], { p: [PH_R[0] + 0.02, PH_R[1] + dip, PH_R[2]], n: [0, 0.4, 1], f: [-0.4, 1, 0], out: [1, -0.6, -0.2] }],
+    phone: [PH_R[0] - 0.04, PH_R[1] + 0.1 + dip, PH_R[2] + 0.1], phoneTilt: -1.1, glow: press ? Math.exp(-Math.pow((t - press) / 0.12, 2)) : 0 };
+}
+
+// ---------------- 장면 ----------------
+const CAM = {}; // 각 컷 카메라 위치(눈 맞춤용)
+function setOpen(t) {
+  room();
+  owner(t, P_SURPRISE(t));
+  const camP = SHOTS[0].target(t).pos;
+  // 화자(운동화) 상자: 0.0 통통+카메라 눈 맞춤 → 0.3 지친 눈으로 시선 떨굼
+  const tired = smooth(0.28, 0.38, t);
+  const y = hop(t, 0.0, 0.16, 0.26);
+  B_('snk', [0.02, y, 1.15], { yaw: -0.05, sq: squash(t, 0.26), look: tired < 0.5 ? camP : null, gx: 0, gy: -0.9 * tired, lid: tired * 0.55 });
+  B_('pink', [-0.95, 0, 0.55], { yaw: 0.35, look: [SEAT_P[0], 1.5, SEAT_P[2]], wide: 0.6 });
+  B_('lime', [1.0, 0, 0.6], { yaw: -0.4, look: [SEAT_P[0], 1.5, SEAT_P[2]], wide: 0.6 });
+  shadow(0.02, 0, 1.15, 0.36, 0.2 * (1 - y * 3));
+}
+function cartBoxes(t, CB, n, opts) {
+  opts = opts || {};
+  const list = [['snk', T_SNK], ['hood', T_HOOD], ['mug', T_MUG], ['bag', T_BAG]];
+  for (let i = 0; i < n; i++) {
+    const [id, t0] = list[i]; if (t < t0 - 0.3) continue;
+    const lp = IN_CART[id]; const fy = dropY(t, t0, 1.6, 0.3);
+    const P = W(CB, [lp[0], lp[1] + fy, lp[2]]);
+    const eyes = t < t0 ? 0 : easeOutBack(clamp((t - t0) / 0.2, 0, 1));
+    const o = Object.assign({ yaw: opts.yaw || 0, sq: squash(t, t0), eyes, roll: opts.roll || 0 }, (opts.eye && opts.eye(id, t)) || {});
+    B_(id, P, o);
+    if (t >= t0 && t < t0 + 0.6) puffs([P[0], P[1], P[2]], t, t0, 6, 0.45, 11 + i, '#ffffff');
+  }
+}
+function setCart(t) {
+  room();
+  const ow = P_PHONE(t, T_B0 + 0.1, false);
+  owner(t, ow);
+  const CB = M4.chain(M4.T(CART_P[0], 0, CART_P[2]), M4.RY(-0.2));
+  cart(CB);
+  cartBoxes(t, CB, 1, { yaw: -0.2 + 0.0, eye: (id) => ({ look: [SEAT_P[0], 1.5, SEAT_P[2]] }) });
+}
+function setFill(t) {
+  room();
+  owner(t, Object.assign(P_PHONE(t, null, true), {}));
+  const tilt = t > T_TILT ? Math.sin((t - T_TILT) * 16) * 0.05 * Math.exp(-(t - T_TILT) * 1.5) + 0.06 * smooth(T_TILT, T_TILT + 0.3, t) : 0;
+  const CB = M4.chain(M4.T(CART_P[0] - 0.45, 0, CART_P[2]), M4.RZ(tilt), M4.T(0.45, 0, 0), M4.RY(-0.2));
+  cart(CB);
+  const camP = SHOTS[2].target(t).pos;
+  cartBoxes(t, CB, 4, { yaw: -0.2, roll: tilt, eye: (id, tt) => {
+    if (id === 'snk') { return { look: camP, lift: hop(tt, T_LOOK1, 0.12, 0.25), sq: squash(tt, T_LOOK1 + 0.25) }; }
+    return { look: [SEAT_P[0], 1.5, SEAT_P[2]] };
+  } });
+  // 화자 상자 통통(3.45)
+}
+// 넓은 샷 바닥 배치 (8개)
+const FLOOR = {
+  snk: [1.45, 0, 0.55, -0.3], hood: [0.55, 0, 1.25, -0.1], mug: [1.95, 0, 1.25, -0.35], bag: [-0.25, 0, 0.95, 0.1],
+  pink: [-1.25, 0, 0.7, 0.3], blue: [-1.75, 0, -0.75, 0.45], lime: [2.2, 0, 0.4, -0.5], big: [-1.25, 0, -1.45, 0.25],
+};
+const BIG_FRONT = [0.45, 0, 0.55, -0.2]; // 10.6 의자 앞
+function floorBoxes(t, eyeFn, opts) {
+  opts = opts || {};
+  const spilled = ['snk', 'hood', 'mug', 'bag'], fresh = ['pink', 'blue', 'lime', 'big'];
+  for (const id of Object.keys(FLOOR)) {
+    let [x, y, z, yaw] = FLOOR[id];
+    if (opts.pos && opts.pos[id]) [x, y, z, yaw] = opts.pos[id];
+    let sq = 1, oy = 0;
+    if (opts.burst) {
+      const k = fresh.indexOf(id), j = spilled.indexOf(id);
+      if (k >= 0) { const t0 = T_BURST + 0.08 + k * 0.07; oy = dropY(t, t0, 2.6, 0.3); sq = squash(t, t0); }
+      if (j >= 0) { const u = clamp((t - T_BURST) / 0.3, 0, 1); const s = CART_P; x = lerp(s[0], x, easeOutBack(u)); z = lerp(s[2], z, u); oy = Math.max(0, Math.sin(u * Math.PI) * 0.3 + (1 - u) * 0.45); sq = squash(t, T_BURST + 0.3); }
+    }
+    if (opts.extra) { const e = opts.extra(id, t); if (e) { if (e.oy) oy += e.oy; if (e.sq) sq *= e.sq; } }
+    const o = Object.assign({ yaw, sq }, eyeFn ? eyeFn(id, [x, oy, z]) : {});
+    B_(id, [x, oy, z], o);
+    if (oy < 0.2) shadow(x, 0, z, Math.max(BX[id].s[0], BX[id].s[2]) * 0.6, 0.18);
+  }
+}
+function brownBoxes(t, withSmall) {
+  cbox(BROWN1, BROWN1_S, '#b8834f', { brown: true, yaw: 0.15 });
+  if (withSmall) cbox(SMALL, SMALL_S, '#b8834f', { brown: true, yaw: -0.25, sq: squash(t, T_ARR) });
+}
+function tippedCart() {
+  const CB = M4.chain(M4.T(CART_P[0] + 0.1, 0, CART_P[2] - 0.15), M4.RY(-0.5), M4.T(-0.5, 0, 0), M4.RZ(0.5), M4.T(0.5, 0, 0));
+  cart(CB);
+}
+function setWide(t) {
+  room();
+  owner(t, P_PHONE(t, null, true));
+  tippedCart();
+  brownBoxes(t, false);
+  const envy = smooth(T_ENVY, T_ENVY + 0.15, t);
+  const tgt = [BROWN1[0], 0.25, BROWN1[2]];
+  floorBoxes(t, (id, p) => envy > 0.5 ? { look: tgt, wide: 0.4 } : { look: [SEAT_P[0], 1.5, SEAT_P[2]] }, { burst: true });
+  puffs([0.9, 0.2, 0.2], t, T_BURST, 14, 1.6, 3, '#ffffff');
+}
+function setNotice(t) {
+  room();
+  const u = t - 8.65;
+  let hands = H_KNEE, headYaw = 0;
+  const wv = smooth(T_WAVE - 0.08, T_WAVE + 0.1, t);
+  if (wv > 0) {
+    const sw = Math.sin((t - T_WAVE) * 18) * 0.09 * wv;
+    hands = [{ p: [lerp(-0.2, -0.34 + sw, wv), lerp(0.62, 0.86, wv), lerp(0.38, 0.5, wv)], n: [0, 0.2, 1], f: [0, 1, 0], out: [-1, -0.6, 0] },
+             { p: [lerp(0.2, 0.34 + sw, wv), lerp(0.62, 0.86, wv), lerp(0.38, 0.5, wv)], n: [0, 0.2, 1], f: [0, 1, 0], out: [1, -0.6, 0] }];
+  }
+  if (t > T_SHAKE && t < T_SHAKE + 0.7) headYaw = Math.sin((t - T_SHAKE) * 22) * 0.35 * Math.exp(-(t - T_SHAKE) * 2.2);
+  const talk = t > 9.7 && t < 10.87 ? 0.4 + 0.4 * Math.abs(Math.sin(t * 22)) : 0;
+  const sur = t < T_WAVE ? 1 : 0.35;
+  owner(t, { o: { surprise: sur, mouth: t < T_WAVE ? 1.0 : talk, headPitch: -0.1, headYaw, gazeY: -0.3, browTilt: t >= T_WAVE ? -0.15 : 0 }, hands });
+  tippedCart();
+  const tgt = [SEAT_P[0], 1.5, SEAT_P[2]];
+  const pos = {};
+  // 가장 큰 상자: 10.6 의자 앞 '쿵'
+  const ub = smooth(T_BIG - 0.45, T_BIG, t), F = FLOOR.big, G = [BIG_FRONT[0] + 0.15, 0, BIG_FRONT[2] + 0.45, -0.2];
+  pos.big = F.map((v, k) => lerp(v, G[k], ub));
+  floorBoxes(t, (id) => ({ look: tgt, wide: 0.5 }), { pos, extra: (id, tt) => id === 'big' ? { oy: hop(tt, T_BIG - 0.45, 1.3, 0.45), sq: squash(tt, T_BIG) } : null });
+  if (t >= T_BIG) puffs([BIG_FRONT[0] + 0.15, 0.05, BIG_FRONT[2] + 0.45], t, T_BIG, 12, 1.1, 9, '#ffffff');
+  brownBoxes(t, false);
+}
+function setIgnore(t) {
+  room();
+  owner(t, { lean: 0.16, o: { headPitch: -0.38, gazeY: 1, mouth: 0.1, browTilt: 0.1 }, hands: [
+    { p: [-0.46, 1.56, -0.2], n: [1, 0, 0], f: [0, 1, 0], out: [-1, 0.1, 0.2] },
+    { p: [0.46, 1.56, -0.2], n: [-1, 0, 0], f: [0, 1, 0], out: [1, 0.1, 0.2] }] });
+  tippedCart();
+  brownBoxes(t, false);
+  // 12.4 상자들이 책상(주인) 쪽으로 통통 모여듦 (이동만)
+  const u = smooth(T_HOP, T_HOP + 0.9, t);
+  const near = NEAR_N;
+  const pos = {};
+  for (const id of Object.keys(FLOOR)) { const a = id === 'big' ? near.big : FLOOR[id], b = near[id]; pos[id] = a.map((v, k) => lerp(v, b[k], u)); }
+  floorBoxes(t, (id) => ({ look: [SEAT_P[0], 1.55, SEAT_P[2]], wide: 1, open: 1 }), { pos, extra: (id, tt) => {
+    const k = Object.keys(FLOOR).indexOf(id); if (id === 'big') return null; const tt0 = T_HOP + (k % 3) * 0.06;
+    return { oy: hop(tt, tt0, 0.28, 0.42) + hop(tt, tt0 + 0.45, 0.2, 0.4) };
+  } });
+}
+const NEAR_N = { snk: [0.85, 0, 0.55, -0.4], hood: [-1.25, 0, 0.75, 0.3], mug: [0.55, 0, 1.25, -0.3], bag: [-0.95, 0, 1.35, 0.25], pink: [-1.65, 0, 0.0, 0.5], blue: [-1.7, 0, -1.0, 0.7], lime: [1.45, 0, 1.0, -0.6], big: [BIG_FRONT[0] + 0.15, 0, BIG_FRONT[2] + 0.45, -0.2] };
+function setNight(t) {
+  room({ night: true });
+  const press = T_PRESS;
+  const dip = -0.035 * Math.exp(-Math.pow((t - press) / 0.08, 2));
+  const glow = 0.4 + 0.6 * Math.exp(-Math.pow((t - press) / 0.15, 2));
+  owner(t, { o: { headPitch: 0.12, gazeY: -0.9, smileEyes: 1, mouth: 0.05 }, hands: [
+    { p: [-0.11, 0.88, 0.44], n: [0.3, 0.4, 1], f: [0.4, 1, 0], out: [-1, -0.6, -0.2] },
+    { p: [0.11, 0.88 + dip, 0.44], n: [-0.3, 0.4, 1], f: [-0.4, 1, 0], out: [1, -0.6, -0.2] }],
+    phone: [0, 0.98 + dip * 0.5, 0.54], glow, phoneTilt: -1.1 });
+  // 폰 불빛
+  const Bw = SEAT(SEAT_P[0], SEAT_P[2], 0);
+  const gp = W(Bw, [0, 1.15, 0.62]);
+  sph(gp, 0.55, '#bfe0ff', { alpha: 0.12 + 0.08 * glow, em: 1, spec: 0 });
+  tippedCart();
+  brownBoxes(t, false);
+  const turn = smooth(T_TURN, T_TURN + 0.15, t);
+  const door = [DOOR_X, 0.8, WALL_Z - 0.5];
+  floorBoxes(t, (id, p) => turn > 0.5 ? { look: door, wide: 1 } : { look: [SEAT_P[0], 1.4, SEAT_P[2]], wide: 1 }, { pos: Object.assign({}, NEAR_N, { big: [1.55, 0, -0.2, -0.5], hood: [-1.0, 0, 0.45, 0.35], bag: [-0.75, 0, 1.45, 0.3], mug: [0.35, 0, 1.6, -0.1], pink: [-1.45, 0, -0.5, 0.5] }), extra: (id, tt) => tt > T_TURN ? { oy: hop(tt, T_TURN, 0.06, 0.2) } : null });
+}
+const REV_P = { snk: [0.75, 0, 0.55, 0.2], hood: [-1.35, 0, 0.6, 0.4], mug: [1.35, 0, -0.2, -0.2], bag: [-0.75, 0, 1.0, 0.4], pink: [-1.7, 0, -0.3, 0.6], blue: [-1.65, 0, -1.2, 0.7], lime: [2.55, 0, -1.4, -0.3], big: [-1.0, 0, -1.55, 0.5] };
+function setRev(t) {
+  room();
+  owner(t, { yaw: 0.9, o: { headPitch: 0.12, headYaw: 0.35, gazeX: 0.6, gazeY: -0.4, smileEyes: 1, mouth: 0.25 }, hands: H_KNEE });
+  tippedCart();
+  // 매트 위 조명(복도 불빛)
+  D(m.cyl, M4.chain(M4.T(MAT[0], 0.03, MAT[2]), M4.S(1.6, 0.004, 1.1)), '#fff1c8', { alpha: 0.35, em: 1, spec: 0 });
+  brownBoxes(t, true);
+  if (t >= T_ARR && t < T_ARR + 0.5) puffs([SMALL[0], 0.03, SMALL[2]], t, T_ARR, 6, 0.35, 21, '#ffffff');
+  const wide = smooth(T_WIDE, T_WIDE + 0.1, t), each = smooth(T_EACH, T_EACH + 0.12, t);
+  const ids = Object.keys(FLOOR);
+  floorBoxes(t, (id, p) => {
+    if (each > 0.5) { // 서로 눈 마주침: 이웃 상자를 봄
+      const i = ids.indexOf(id), j = (i % 2 ? i - 1 : i + 1) % ids.length; const q = REV_P[ids[j]];
+      return { look: [q[0], 0.4, q[2]], wide: 1 };
+    }
+    return { look: [SMALL[0], 0.1, SMALL[2]], wide: 0.4 + 0.6 * wide };
+  }, { pos: REV_P });
+}
+function setEnd(t) {
+  room();
+  // 주인이 앞: 작은 갈색 상자를 두 손으로 안고 흡족
+  owner(t, { o: { headPitch: 0.1, gazeY: -0.9, smileEyes: 1, mouth: 0.2 }, hands: [
+    { p: [-0.17, 0.9, 0.46], n: [0.6, 1, 0.2], f: [0, 0.2, 1], out: [-1, -0.6, -0.2] },
+    { p: [0.17, 0.9, 0.46], n: [-0.6, 1, 0.2], f: [0, 0.2, 1], out: [1, -0.6, -0.2] }] });
+  const Bw = SEAT(SEAT_P[0], SEAT_P[2], 0);
+  const sp = W(Bw, [0, 0.94, 0.54]);
+  cbox(sp, SMALL_S, '#b8834f', { brown: true, yaw: 0.1 });
+  tippedCart();
+  cbox(BROWN1, BROWN1_S, '#b8834f', { brown: true, yaw: 0.15 });
+  // 뒤로 큰 상자들 눈 감고 풀 죽음
+  const pos = { snk: [0.95, 0, -1.2, -0.3], hood: [-1.2, 0, -1.0, 0.3], mug: [1.6, 0, -0.6, -0.4], bag: [-1.75, 0, -0.2, 0.35], pink: [-2.2, 0, -1.6, 0.4], blue: [0.3, 0, -2.0, 0.1], lime: [2.1, 0, -1.6, -0.3], big: [1.45, 0, 0.2, -0.45] };
+  const sigh = t > T_SIGH ? 0.9 + 0.1 * Math.exp(-(t - T_SIGH) * 3) * Math.cos((t - T_SIGH) * 10) : 1;
+  floorBoxes(t, (id, p) => {
+    if (id === 'big') { const g = smooth(T_GLANCE, T_GLANCE + 0.12, t) * (1 - smooth(T_SIGH - 0.05, T_SIGH + 0.1, t)); return { open: 0.08 + 0.42 * g, lid: 0, look: g > 0.3 ? sp : null, gy: -0.5 }; }
+    return { open: 0.08, gy: -0.6 };
+  }, { pos, extra: (id, tt) => ({ sq: id === 'big' ? (tt > T_SIGH ? 0.92 + 0.08 * Math.exp(-(tt - T_SIGH) * 4) : 1) : 0.94 }) });
+  if (t > T_SIGH) puffs([pos.big[0] - 0.4, 0.75, pos.big[2] + 0.5], t, T_SIGH, 5, 0.3, 31, '#ffffff');
+}
+
+// ---------------- camera ----------------
+const SHOTS = [
+  { t0: 0, w: 6, snap: true, target: (t) => ({ pos: [0.1, 0.32, 3.4 - t * 0.25], look: [-0.2, 1.45, -0.6], fov: 54 }) },
+  { t0: 0.8, w: 7, snap: true, target: (t) => ({ pos: [0.15, 1.6, 5.6 - (t - 0.8) * 0.1], look: [0.12, 0.98, -0.6], fov: 44 }) },
+  { t0: 3.4, w: 6, snap: true, target: (t) => ({ pos: [0.2, 3.3, 5.2 - (t - 3.4) * 0.08], look: [0.18, 0.95, -0.6], fov: 46 }) },
+  { t0: 5.9, w: 4, snap: true, target: (t) => ({ pos: [0.4, 3.0, 9.4 - (t - 5.9) * 0.1], look: [0.35, 0.7, -0.9], fov: 46 }) },
+  { t0: 8.65, w: 4, snap: true, target: (t) => ({ pos: [0.05, 0.5, 3.9 - (t - 8.65) * 0.1], look: [-0.25, 1.15, -0.6], fov: 54 }) },
+  { t0: 11.6, w: 4, snap: true, target: (t) => ({ pos: [3.1, 2.3, 4.6 - (t - 11.6) * 0.1], look: [-0.15, 0.85, -0.5], fov: 46 }) },
+  { t0: 13.85, w: 6, snap: true, target: (t) => ({ pos: [0.2, 1.65, 4.1 - (t - 13.85) * 0.12], look: [0.0, 1.05, -0.4], fov: 48 }) },
+  { t0: 16.8, w: 9, snap: true, target: (t) => ({ pos: [0.9, 2.2 - (t - 16.8) * 0.08, 5.2 - (t - 16.8) * 0.12], look: [0.32, 0.62, -1.5], fov: 52 }) },
+  { t0: 18.4, w: 5, snap: true, target: (t) => ({ pos: [-0.25, 2.0, 3.9 - (t - 18.4) * 0.15], look: [-0.2, 1.12, -0.8], fov: 50 }) },
+];
+const SHAKES = [[T_SNK, 0.02], [T_HOOD, 0.01], [T_MUG, 0.01], [T_BAG, 0.012], [T_BURST, 0.05], [T_BIG, 0.06], [T_ARR, 0.015]];
+function shakeAt(t) {
+  let s = 0; for (const [a, amp] of SHAKES) { const d = t - a; if (d >= 0 && d < 0.45) s = Math.max(s, amp * (1 - d / 0.45)); }
+  return s ? [Math.sin(t * 71) * s, Math.cos(t * 53) * s, 0] : null;
+}
+function envAt(t, sc) {
+  const day = { light: [0.4, 1.0, 0.9], fogNear: 14, fogFar: 50, skyTop: [0.96, 0.9, 0.84], skyBot: [0.98, 0.93, 0.88], fog: [0.97, 0.93, 0.88], amb: [1.05, 1.02, 1.0], gnd: [0.72, 0.68, 0.62] };
+  const night = { light: [0.2, 0.6, 1.0], fogNear: 8, fogFar: 30, skyTop: [0.1, 0.12, 0.22], skyBot: [0.14, 0.15, 0.26], fog: [0.12, 0.13, 0.22], amb: [0.8, 0.82, 1.0], gnd: [0.42, 0.42, 0.55] };
+  return sc === 'night' ? night : day;
+}
+function scene(t) {
+  ({ open: setOpen, cart: setCart, fill: setFill, wide: setWide, notice: setNotice, ignore: setIgnore, night: setNight, rev: setRev, end: setEnd })[sceneAt(t)](t);
+}
+
+// ---------------- HUD ----------------
+const SUBS = [
+  [0.0, 0.8, '아 또야.'],
+  [3.45, 5.88, '이 인간은 맨날<br>담기만 해.'],
+  [6.1, 9.5, "산 물건은 <span class='q'>문 앞에</span> 있고,<br>우린 방 안이야."],
+  [11.55, 14.35, '오늘은 제발<br>결제 좀 해 주면 안 될까?'],
+  [18.0, 19.3, '또 딴 거 샀네.'],
+];
+const BUBS = [[1.8, 3.25, '일단 담아둘게~'], [9.7, 11.4, '좀 더 고민해볼게~']];
+function hud(t) {
+  const s = SUBS.find(([a, b]) => t >= a && t < b);
+  $('sub').innerHTML = s ? s[2] : '';
+  $('subRow').style.opacity = s ? 1 : 0;
+  if (s) fitText($('sub'), 29, 340, 20);
+  const ti = t < 1.6 ? 1 - smooth(1.5, 1.6, t) : 0;
+  $('titleRow').style.opacity = ti.toFixed(3);
+  const b = BUBS.find(([a, e]) => t >= a && t < e);
+  if (b) { $('bub').textContent = b[2]; const u = (t - b[0]) / 0.18; $('bubRow').style.opacity = (1 - smooth(b[1] - 0.08, b[1], t)).toFixed(3); $('bub').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u))).toFixed(3)})`; }
+  else $('bubRow').style.opacity = 0;
+  const bd = t >= 1.55 && t < 18.4 ? smooth(1.55, 1.7, t) * (1 - smooth(18.3, 18.4, t)) : 0;
+  $('badgeRow').style.opacity = bd.toFixed(3);
+  if (t >= T_ARR && t < 18.0) { const u = (t - T_ARR) / 1.2; $('pop').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u * 7))).toFixed(3)})`; $('popRow').style.opacity = u > 0.93 ? (1 - (u - 0.93) / 0.07).toFixed(3) : 1; }
+  else $('popRow').style.opacity = 0;
+  const rw = t >= 0.8 && t < 1.0;
+  $('rew').style.opacity = rw ? 0.9 : 0;
+  $('c').style.filter = rw ? 'saturate(0.4) contrast(1.15) blur(1px) hue-rotate(20deg)' : (t >= 18.45 ? 'brightness(0.88)' : 'none');
+  let fl = 0; for (const [ft, a] of [[0.8, 0.45], [1.0, 0.3], [3.4, 0.15], [5.9, 0.3], [8.65, 0.15], [11.6, 0.15], [13.85, 0.2], [16.8, 0.35], [18.4, 0.25]]) { const d = t - ft; if (d >= 0 && d < 0.2) fl = Math.max(fl, a * (1 - d / 0.2)); }
+  $('flash').style.opacity = fl.toFixed(3);
+  const ec = smooth(18.45, 18.7, t);
+  $('endRow').style.opacity = ec.toFixed(3);
+  $('end').style.transform = `scale(${(0.85 + 0.15 * easeOutBack(clamp((t - 18.45) / 0.35, 0, 1))).toFixed(3)})`;
+}
+
+window.DURATION = DURATION;
+window.proj = (p) => { const v = window.__vp; const x = v[0] * p[0] + v[4] * p[1] + v[8] * p[2] + v[12], y = v[1] * p[0] + v[5] * p[1] + v[9] * p[2] + v[13], w = v[3] * p[0] + v[7] * p[1] + v[11] * p[2] + v[15]; return [+((x / w * 0.5 + 0.5) * 540).toFixed(0), +((0.5 - y / w * 0.5) * 960).toFixed(0), w]; };
+window.renderAt = function (t) {
+  const sc = sceneAt(t); window.__t = t;
+  let cam = window.CAM_OVERRIDE || springCamera(SHOTS, t, null);
+  const sk = shakeAt(t);
+  if (!window.CAM_OVERRIDE && sk) cam = Object.assign({}, cam, { pos: cam.pos.map((v, k) => v + sk[k] * 1.5), look: cam.look.map((v, k) => v + sk[k]) });
+  E.begin(cam, envAt(t, sc));
+  ACT = { heads: [] };
+  scene(t);
+  window.__vp = E.end();
+  const heads = ACT.heads.map((h) => { const c = window.proj(h.p), e = window.proj(v3.add(h.p, [0, h.r, 0])); return { who: h.who, x: c[0], y: c[1], R: Math.round(Math.hypot(e[0] - c[0], e[1] - c[1])), front: c[2] > 0 }; }).filter(h => h.front);
+  window.__act = { heads };
+  hud(t);
+  return true;
+};
+window.renderAt(0);
+</script>
+</body></html>

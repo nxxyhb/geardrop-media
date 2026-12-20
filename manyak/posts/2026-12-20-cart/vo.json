@@ -1,0 +1,70 @@
+{
+ "voices": "cartesia sonic-3.5 · 내레이션 537a82ae speed 1.2(+atempo s1 1.25·s2/s3 1.05·s5 1.12) · 주인 4dd4630e speed 1.15",
+ "segments": [
+  {
+   "file": "vo/s1.wav",
+   "speaker": "내레이션(상자, Minho 537a82ae)",
+   "text": "아 또야.",
+   "start": 0.0,
+   "end": 0.772,
+   "dur": 0.772
+  },
+  {
+   "file": "vo/b0.wav",
+   "speaker": "주인(Haeun 4dd4630e)",
+   "text": "일단 담아둘게~",
+   "start": 1.8,
+   "end": 3.013,
+   "dur": 1.213
+  },
+  {
+   "file": "vo/s2.wav",
+   "speaker": "내레이션",
+   "text": "이 인간은 맨날 담기만 해.",
+   "start": 3.45,
+   "end": 5.793,
+   "dur": 2.343
+  },
+  {
+   "file": "vo/s3.wav",
+   "speaker": "내레이션",
+   "text": "산 물건은 문 앞에 있고, 우린 방 안이야.",
+   "start": 6.1,
+   "end": 9.397,
+   "dur": 3.297
+  },
+  {
+   "file": "vo/b2.wav",
+   "speaker": "주인",
+   "text": "좀 더 고민해볼게~",
+   "start": 9.7,
+   "end": 10.867,
+   "dur": 1.167
+  },
+  {
+   "file": "vo/s4.wav",
+   "speaker": "내레이션",
+   "text": "오늘은 제발 결제 좀 해 주면 안 될까?",
+   "start": 11.55,
+   "end": 14.157,
+   "dur": 2.607
+  },
+  {
+   "file": "vo/p.wav",
+   "speaker": "주인",
+   "text": "양말 득템~",
+   "start": 16.8,
+   "end": 17.691,
+   "dur": 0.891
+  },
+  {
+   "file": "vo/s5.wav",
+   "speaker": "내레이션",
+   "text": "또 딴 거 샀네.",
+   "start": 18.0,
+   "end": 19.18,
+   "dur": 1.18
+  }
+ ],
+ "note": "'문 앞에' 실측 끝 ≈7.56초 → 상자 눈 쏠림 7.5~7.7. 검수 메모 반영: '산 건'→'산 물건은', '또 딴 거야'→'또 딴 거 샀네'"
+}
