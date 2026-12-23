@@ -16,3 +16,4 @@ SUBMIT video #2 manyak/posts/2026-12-23-onemore/reel.mp4
 APPROVED video #2: [통과·메모] video#1 fixes 5개 해소(벽시계 8:00·쌍종·끝 페이드·배지 겹침), 자동 측정 통과
 READY manyak/posts/2026-12-23-onemore/reel.mp4
 SUBMIT post #1 manyak/team/2026-12-23/post.md
+APPROVED post #1: [통과] 캡션 규칙·EP12 연번·예약 12/24(목) 19:00·중복 없음
