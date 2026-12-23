@@ -48,14 +48,16 @@ canvas{position:absolute;left:0;top:0;width:540px;height:960px;}
   #bub{position:relative;display:inline-block;font-size:28px;line-height:1.2;color:#1d1d26;background:#fff;border:3px solid #1d1d26;border-radius:22px;padding:6px 20px 9px;white-space:nowrap;transform-origin:center bottom;box-shadow:0 5px 12px rgba(0,0,0,.28);}
   #bub:after{content:'';position:absolute;left:50%;bottom:-15px;margin-left:-11px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:15px solid #1d1d26;}
   #popRow{top:226px;}
+  #popRow.low{top:362px;} /* 반전 컷: 벽시계 아래·얼굴 위 */
+  #sub{text-shadow:0 0 10px rgba(0,0,0,.75),0 0 4px rgba(0,0,0,.6);} /* 몸통·바지 위에서도 읽히게 */
   #pop{font-size:33px;line-height:1.2;color:#ffe14d;-webkit-text-stroke:7px #111;paint-order:stroke fill;white-space:nowrap;}
   #rew{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.14) 0 3px,rgba(0,0,0,0) 3px 9px);}
-  #endRow{top:212px;}
+  #endRow{top:198px;} /* C 아래·벽시계 위 */
   #end{width:320px;}
-  #end .card{padding:10px 10px 10px;}
-  #end .ep{font-size:22px;}
-  #end .share{font-size:22px;line-height:1.3;margin-top:8px;}
-  #end .next{font-size:15px;margin-top:8px;color:#fff;}
+  #end .card{padding:8px 10px 8px;}
+  #end .ep{font-size:20px;}
+  #end .share{font-size:20px;line-height:1.22;margin-top:4px;}
+  #end .next{font-size:15px;margin-top:5px;color:#fff;}
   body.hudonly, body.hudonly #stage{background:transparent !important;}
   body.hudonly canvas{visibility:hidden;}
 </style></head>
@@ -394,8 +396,8 @@ canvas{position:absolute;left:0;top:0;width:540px;height:960px;}
     const skin = '#f3cdb8', pants = o.pants || '#26262e';
     const B = M4.mul(base, M4.RY(o.bodyYaw || 0));
     const sp = { spec: 0.45 };
-    // legs + shoes
-    for (const s of [-1, 1]) {
+    // legs + shoes (o.noLegs: 이불 속 등 안 보일 때 생략 — 신발이 이불을 뚫고 점처럼 보이는 문제)
+    if (!o.noLegs) for (const s of [-1, 1]) {
       const lk = (o.legSwing || 0) * s - (o.sit || 0) * Math.PI / 2;
       const L = M4.chain(B, M4.T(0.12 * s, 0.46, 0), M4.RZ((o.legSpread || 0) * s), M4.RX(lk));
       D(m.cyl, M4.chain(L, M4.T(0, -0.22, 0), M4.S(0.17, 0.46, 0.17)), pants, sp);
@@ -536,7 +538,7 @@ const $ = (id) => document.getElementById(id);
 if (/hudonly/.test(location.search)) document.body.classList.add('hudonly');
 const v3 = { add: (a, b) => a.map((x, k) => x + b[k]), sub: (a, b) => a.map((x, k) => x - b[k]), mul: (a, s) => a.map((x) => x * s), len: (a) => Math.hypot(a[0], a[1], a[2]), lerp: (a, b, u) => a.map((x, k) => x + (b[k] - x) * u), norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return a.map(x => x / l); } };
 const SKIN = '#f3cdb8';
-const OW = { shirt: '#c9ccd3', noPocket: true, pants: '#3b4a5a', hood: true }; // 주인: 연회색 후드티, 단발
+const OW = { shirt: '#c9ccd3', noPocket: true, pants: '#3b4a5a', hood: true, noLegs: true }; // 다리는 이불 속(신발 점 제거) // 주인: 연회색 후드티, 단발
 let ACT = { heads: [] };
 const W = (B, p) => M4.apply(B, p);
 const gauss = (t, c, w) => Math.exp(-Math.pow((t - c) / w, 2));
@@ -554,15 +556,15 @@ function sceneAt(t) {
   return 'end';
 }
 const SWIPES = [2.4, 3.9, 5.9, 10.6, 18.5];
-const T_LOOK0 = 0.3, T_B0 = 1.8, T_PUH = 2.8, T_GIG = 4.3, T_UP = 5.3, T_DOWN = 8.9, T_CEIL = 9.4, T_RAISE = 10.0, T_BLANK = 12.4, T_OFF = 14.4, T_PUT = 14.8, T_PUSH = 15.5, T_RING = 15.9, T_WAKE = 16.3, T_REV = 16.8, T_ROUND = 17.2, T_SIGH = 17.5, T_PRESS = 18.0, T_SUR2 = 18.9;
+const T_LOOK0 = 0.3, T_B0 = 1.8, T_PUH = 2.8, T_GIG = 4.3, T_UP = 5.3, T_DOWN = 8.9, T_CEIL = 9.4, T_RAISE = 10.0, T_BLANK = 12.4, T_OFF = 14.4, T_PUT = 14.8, T_PUSH = 15.5, T_RING = 15.5, T_WAKE = 16.3, T_REV = 16.8, T_ROUND = 17.2, T_SIGH = 17.5, T_PRESS = 18.0, T_SUR2 = 18.9;
 // 방 시계 시각(분 단위, 0 = 0:00). 넘길 때마다 +120분, 0.3초 동안 바늘이 휙 돎
 function clockMin(t) {
   if (t < 0.8) return 3 * 60 + 58;          // 콜드 오픈: 4시 근처(숫자 없음)
   let v = 23 * 60 + 58;
-  for (const s of SWIPES.slice(0, 4)) { const u = clamp((t - s) / 0.3, 0, 1); v += 120 * (1 - Math.pow(1 - u, 3)); }
+  for (const s of SWIPES.slice(0, 4)) { const u = clamp((t - s + 0.02) / 0.16, 0, 1); v += 120 * (1 - Math.pow(1 - u, 3)); }
   // 폰 꺼진 뒤 2분: 15.5~16.3 푸시인에서 초침 두 바퀴 → 8:00
   v += 2 * smooth(T_PUSH, T_PUSH + 0.8, t);
-  if (t >= T_PRESS) { const u = clamp((t - 18.5) / 0.3, 0, 1); v = 32 * 60 + (u > 0 ? 120 * (1 - Math.pow(1 - u, 3)) : 0); } // 8:00 → 10:00
+  if (t >= T_PRESS) { const u = clamp((t - 18.5 + 0.02) / 0.16, 0, 1); v = 32 * 60 + (u > 0 ? 120 * (1 - Math.pow(1 - u, 3)) : 0); } // 8:00 → 10:00
   return v;
 }
 function secAngle(t) { // 초침: 평소 1초 1칸, 푸시인 동안 두 바퀴
@@ -648,8 +650,19 @@ function bird(t, p) {
   D(m.sphere, M4.chain(B, M4.T(0.11, 0.135, 0), M4.S(0.03, 0.015, 0.015)), '#ff8a3c', { spec: 0.3 });
   for (const s of [-1, 1]) D(m.sphere, M4.chain(B, M4.T(0.08, 0.155, 0.025 * s), M4.S(0.012)), '#16161b', { spec: 0.9 });
 }
-function hands2(B, mins, sec, R, z0, col) {
-  const hA = -(mins / 720) * 2 * Math.PI, mA = -(mins % 60) / 60 * 2 * Math.PI;
+// 비스듬한 컷에서 벽시계 바늘이 화면에서 '정면으로 본 방향'으로 읽히도록 보정 (video #1 반려: 16.8 컷 8시가 7시로 보임)
+let WALL_VP = null;
+function projVP(v, p) { const x = v[0] * p[0] + v[4] * p[1] + v[8] * p[2] + v[12], y = v[1] * p[0] + v[5] * p[1] + v[9] * p[2] + v[13], w = v[3] * p[0] + v[7] * p[1] + v[11] * p[2] + v[15]; return [x / w, -y / w]; }
+function screenFix(center, ang) { // ang: 정면 기준 바늘 각(RZ). 화면상 같은 방향이 되는 평면 각을 찾음
+  if (!WALL_VP) return ang;
+  const want = [-Math.sin(ang), -Math.cos(ang)]; // 화면 좌표(y 아래 +)에서 원하는 방향
+  const c = projVP(WALL_VP, center); let best = ang, be = 9;
+  for (let k = 0; k < 720; k++) { const a = k / 720 * 2 * Math.PI; const q = projVP(WALL_VP, [center[0] - Math.sin(a) * 0.2, center[1] + Math.cos(a) * 0.2, center[2]]); const d = [q[0] - c[0], (q[1] - c[1]) * 16 / 9]; const l = Math.hypot(d[0], d[1]) || 1; const e = 1 - (d[0] * want[0] + d[1] * want[1]) / l; if (e < be) { be = e; best = a; } }
+  return best;
+}
+function hands2(B, mins, sec, R, z0, col, center) {
+  let hA = -(mins / 720) * 2 * Math.PI, mA = -(mins % 60) / 60 * 2 * Math.PI;
+  if (center) { hA = screenFix(center, hA); mA = screenFix(center, mA); }
   D(m.box, M4.chain(B, M4.T(0, 0, z0), M4.RZ(hA), M4.T(0, R * 0.26, 0), M4.S(R * 0.09, R * 0.55, 0.012)), col || '#1d1d26', { spec: 0.2 });
   D(m.box, M4.chain(B, M4.T(0, 0, z0 + 0.008), M4.RZ(mA), M4.T(0, R * 0.38, 0), M4.S(R * 0.06, R * 0.8, 0.012)), col || '#1d1d26', { spec: 0.2 });
   if (sec !== null) D(m.box, M4.chain(B, M4.T(0, 0, z0 + 0.016), M4.RZ(sec), M4.T(0, R * 0.4, 0), M4.S(R * 0.025, R * 0.85, 0.008)), '#e84855', { spec: 0.2 });
@@ -660,7 +673,7 @@ function wallClock(t) {
   D(m.cyl, M4.chain(B, M4.RX(Math.PI / 2), M4.S(2 * R + 0.08, 0.06, 2 * R + 0.08)), '#ff8fa3', { spec: 0.5 });
   D(m.cyl, M4.chain(B, M4.T(0, 0, 0.02), M4.RX(Math.PI / 2), M4.S(2 * R, 0.05, 2 * R)), '#fffaf0', { spec: 0.3, em: 0.15 });
   for (let k = 0; k < 12; k++) { const a = k / 12 * 2 * Math.PI; D(m.box, M4.chain(B, M4.T(Math.sin(a) * R * 0.82, Math.cos(a) * R * 0.82, 0.05), M4.RZ(-a), M4.S(0.025, k % 3 ? 0.04 : 0.08, 0.01)), '#8c8c99', { spec: 0 }); }
-  hands2(B, clockMin(t), null, R, 0.06);
+  hands2(B, clockMin(t), null, R, 0.06, null, sceneAt(t) === 'rev' ? WALL_CLK : null);
 }
 // 탁상 쌍종 시계: 빨간 바늘(알람)이 8시 위치. ring: 종 흔들림
 function deskClock(t, pos, yaw) {
@@ -739,7 +752,7 @@ function holdHands(t, raise) {
   const sw = swipeAmt(t), r = raise === undefined ? 1 : raise;
   const base = [PH.p[0], lerp(0.72, PH.p[1], r), lerp(0.42, PH.p[2], r)];
   return [
-    { p: [-0.3, 0.6, 0.22], n: [0, 1, 0.25], f: [0.25, -0.1, 1], out: [-1, -0.3, -0.3] },
+    null, // 왼손은 이불 속(손가락만 떠 보이던 문제)
     { p: r > 0.5 ? v3.add(base, v3.add(v3.mul(v3.norm(PH.up), -0.34), [0.05, 0, 0])) : [base[0] + 0.05, base[1] - 0.2, base[2] + 0.02], n: r > 0.5 ? PH.n.map(v => -v) : [0, 1, 0], f: r > 0.5 ? PH.up : [-0.3, 0, 1], out: [1, -0.6, -0.3], thumb: -1, thumbUp: 0.02 + 0.06 * sw, thumbZ: 0.05 },
   ];
 }
@@ -787,12 +800,12 @@ function owner(t) {
       ph = false;
       const u = smooth(T_PUT, T_PUT + 0.3, t);
       const rh = [lerp(0.15, 0.75, gauss(t, T_PUT + 0.12, 0.13)), 0.72, 0.42];
-      hands = [{ p: [-0.18, 0.74, 0.44], n: [0, 1, 0.2], f: [0.2, 0, 1], out: [-1, -0.5, -0.3] }, { p: rh, n: [0, 1, 0.2], f: [-0.2, 0, 1], out: [1, -0.5, -0.3], thumb: -1 }];
+      hands = [null, t < T_PUT + 0.35 ? { p: rh, n: [0, 1, 0.2], f: [-0.2, 0, 1], out: [1, -0.5, -0.3], thumb: -1 } : null]; // 내려놓은 뒤 손은 이불 속
       Object.assign(o, t < T_WAKE ? { headPitch: 0.05, blink: u, grin: u > 0.5 ? 0.6 : 0, mouth: 0 } : { surprise: 1, mouth: 0.9, headPitch: -0.05, gazeY: 0.2 });
     }
   } else { // 반전: 이불 속 눈 크게 → 17.2 동그래짐 → 17.5 한숨
     ph = false;
-    hands = [{ p: [-0.2, 0.7, 0.36], n: [0, 1, 0.2], f: [0.2, 0, 1], out: [-1, -0.5, -0.3] }, { p: [0.2, 0.7, 0.36], n: [0, 1, 0.2], f: [-0.2, 0, 1], out: [1, -0.5, -0.3], thumb: -1 }];
+    hands = [null, null]; // 손은 이불 속
     const rnd = smooth(T_ROUND, T_ROUND + 0.1, t);
     Object.assign(o, { surprise: 0.6 + 0.4 * rnd, mouth: t >= T_SIGH ? 0.9 : (talk(16.95, 17.8) || 0.3), headPitch: 0.0, gazeY: 0.1 });
   }
@@ -811,7 +824,7 @@ function owner(t) {
   return Hd;
 }
 // 엔딩: 침대에 앉아 오른손 편 손바닥으로 시계 위를 '탁', 왼손에 불 켜진 폰
-const SEAT = [0.42, 0.15, -1.45], SEAT_YAW = 0.35;
+const SEAT = [0.62, 0.15, -1.5], SEAT_YAW = 0.35; // video #2: 시계에 가깝게(18.2 팔 늘어짐 해소)
 function ownerEnd(t) {
   const B = M4.chain(M4.T(SEAT[0], SEAT[1], SEAT[2]), M4.RY(SEAT_YAW));
   const press = 1 - smooth(18.3, 18.45, t);
@@ -841,7 +854,7 @@ function phoneOnTable(t) { // 14.8 이후 탁자 위(시계 옆)
 function scene(t) {
   room(t);
   const sc = sceneAt(t);
-  deskClock(t, DESK_CLK, -0.55);
+  deskClock(t, DESK_CLK, 0.2); // video #2: 오른쪽 낮은 앵글 반전 컷에서 문자판이 보이게
   phoneOnTable(t);
   if (sc === 'end') ownerEnd(t);
   else owner(t);
@@ -857,9 +870,9 @@ const SHOTS = [
   { t0: 5.9, snap: true, target: (t) => ({ pos: [0.15, 2.45, 3.5 - (t - 5.9) * 0.08], look: [-0.15, 1.55, -1.9], fov: 52 }) },          // 방 전체 넓은 샷
   { t0: 8.65, snap: true, target: (t) => ({ pos: [1.05, 2.1, 1.75 - (t - 8.65) * 0.04], look: [0.05, 1.25, -1.95], fov: 42 }) },       // 탁자 앞 클로즈업
   { t0: 11.6, snap: true, target: (t) => ({ pos: [1.4, 3.55, 0.6 - (t - 11.6) * 0.05], look: [0.0, 1.25, -1.8], fov: 46 }) },          // 부감, 햇빛
-  { t0: 13.85, snap: true, target: (t) => { const e = smooth(T_PUSH, T_PUSH + 0.8, t); return { pos: v3.lerp([0.45, 2.05, 1.55 - (t - 13.85) * 0.05], [2.5, 1.4, 0.4], e), look: v3.lerp([0.0, 1.25, -1.9], [0.42, 1.05, -2.0], e), fov: 48 + 8 * e }; } }, // 정면 투샷 → 탁상 시계 푸시인
-  { t0: 16.8, snap: true, target: (t) => ({ pos: [2.5 - (t - 16.8) * 0.02, 1.4, 0.4 - (t - 16.8) * 0.06], look: [0.38, 1.05, -2.0], fov: 54 }) },       // 탁상 시계 클로즈업 + 뒤 주인
-  { t0: 18.0, snap: true, target: (t) => ({ pos: [0.75, 2.75, 3.0 - (t - 18.0) * 0.08], look: [0.6, 1.85, -1.6], fov: 46 }) },          // 정면, 앉음
+  { t0: 13.85, snap: true, target: (t) => { const e = smooth(T_PUSH, T_PUSH + 0.8, t), el = smooth(T_PUSH, T_PUSH + 0.45, t); return { pos: v3.lerp([0.3, 2.9, 2.6 - (t - 13.85) * 0.05], [2.6, 1.0, -0.6], e), look: v3.lerp([0.05, 1.56, -1.9], [1.0, 0.95, -2.0], el), fov: 48 - 4 * e }; } }, // 정면 투샷(벽시계는 배지 아래) → 탁상 시계 푸시인(벽시계는 화면 위로 빠짐)
+  { t0: 16.8, snap: true, target: (t) => ({ pos: [3.0 - (t - 16.8) * 0.03, 0.95, 0.3 - (t - 16.8) * 0.05], look: [0.4, 1.32, -2.0], fov: 52 }) },       // 낮은 앵글: 탁상 시계 8:00 + 뒤 주인 + 벽시계 8:00(배지·팝과 안 겹침)
+  { t0: 18.0, snap: true, target: (t) => ({ pos: [0.75, 1.9, 3.5 - (t - 18.0) * 0.04], look: [0.6, 2.0, -1.6], fov: 55 }) },          // 정면 낮은 와이드: 위→아래 C · 엔딩 카드 · 벽시계 · 얼굴 · 자막 (서로 안 겹침)
 ];
 const SHAKES = [[2.4, 0.01], [3.9, 0.01], [5.9, 0.03], [10.6, 0.03], [T_RING, 0.012], [T_REV, 0.02], [T_PRESS, 0.02], [18.5, 0.015]];
 function shakeAt(t) {
@@ -898,7 +911,7 @@ function hud(t) {
   const b = BUBS.find(([a, e]) => t >= a && t < e);
   if (b) { $('bub').textContent = b[2]; const u = (t - b[0]) / 0.18; $('bubRow').style.opacity = (1 - smooth(b[1] - 0.08, b[1], t)).toFixed(3); $('bub').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u))).toFixed(3)})`; }
   else $('bubRow').style.opacity = 0;
-  const bd = t >= 1.55 && t < 18.4 ? smooth(1.55, 1.7, t) * (1 - smooth(18.3, 18.4, t)) : 0;
+  const bd = t >= 1.55 && t < 18.2 ? smooth(1.55, 1.7, t) * (1 - smooth(18.1, 18.2, t)) : 0;
   $('badgeRow').style.opacity = bd.toFixed(3);
   // C 시각: 바뀔 때 '팡' 커짐
   const ct = clockText(t);
@@ -908,6 +921,7 @@ function hud(t) {
     const u = (t - ch) / 0.22; $('clk').style.transform = `scale(${(1 + 0.35 * Math.max(0, 1 - u) * (u >= 0 ? 1 : 0)).toFixed(3)})`;
     $('clk').style.color = ct === '10:00' || ct === '7:58' ? '#ffe14d' : '#fff';
   } else $('clkRow').style.opacity = 0;
+  $('popRow').classList.toggle('low', t >= 16.8);
   if (t >= 16.8 && t < 18.0) { const u = (t - 16.8) / 1.2; $('pop').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u * 7))).toFixed(3)})`; $('popRow').style.opacity = u > 0.93 ? (1 - (u - 0.93) / 0.07).toFixed(3) : 1; }
   else $('popRow').style.opacity = 0;
   const rw = t >= 0.8 && t < 1.0;
@@ -915,9 +929,9 @@ function hud(t) {
   $('c').style.filter = rw ? 'saturate(0.4) contrast(1.15) blur(1px) hue-rotate(20deg)' : (sceneAt(t) === 'rev' ? 'none' : 'none');
   let fl = 0; for (const [ft, a] of [[0.8, 0.45], [1.0, 0.3], [3.4, 0.12], [5.9, 0.25], [8.65, 0.12], [11.6, 0.12], [13.85, 0.15], [16.8, 0.35], [18.0, 0.2]]) { const d = t - ft; if (d >= 0 && d < 0.2) fl = Math.max(fl, a * (1 - d / 0.2)); }
   $('flash').style.opacity = fl.toFixed(3);
-  const ec = smooth(18.4, 18.65, t);
+  const ec = smooth(18.2, 18.45, t);
   $('endRow').style.opacity = ec.toFixed(3);
-  $('end').style.transform = `scale(${(0.85 + 0.15 * easeOutBack(clamp((t - 18.4) / 0.35, 0, 1))).toFixed(3)})`;
+  $('end').style.transform = `scale(${(0.85 + 0.15 * easeOutBack(clamp((t - 18.2) / 0.35, 0, 1))).toFixed(3)})`;
 }
 
 window.DURATION = DURATION;
@@ -927,13 +941,16 @@ window.renderAt = function (t) {
   let cam = window.CAM_OVERRIDE || springCamera(SHOTS, t, null);
   const sk = shakeAt(t);
   if (!window.CAM_OVERRIDE && sk) cam = Object.assign({}, cam, { pos: cam.pos.map((v, k) => v + sk[k] * 1.5), look: cam.look.map((v, k) => v + sk[k]) });
+  WALL_VP = null;
+  if (sceneAt(t) === 'rev') { E.begin(cam, envAt(t)); ACT = { heads: [] }; scene(t); WALL_VP = E.end(); } // 1차: 시야 행렬 얻기 → 2차에서 바늘 보정
   E.begin(cam, envAt(t));
   ACT = { heads: [] };
   scene(t);
   window.__vp = E.end();
   const heads = ACT.heads.map((h) => { const c = window.proj(h.p), e = window.proj(v3.add(h.p, [0, h.r, 0])); return { who: h.who, x: c[0], y: c[1], R: Math.round(Math.hypot(e[0] - c[0], e[1] - c[1])), front: c[2] > 0 }; }).filter(h => h.front);
   const clk = window.proj([DESK_CLK[0], DESK_CLK[1] + 0.2, DESK_CLK[2]]), wclk = window.proj(WALL_CLK);
-  window.__act = { heads, deskClock: clk, wallClock: wclk };
+  const wR = Math.max(...[[0.46, 0, 0], [-0.46, 0, 0], [0, 0.46, 0], [0, -0.46, 0]].map(d => { const q = window.proj(v3.add(WALL_CLK, d)); return Math.hypot(q[0] - wclk[0], q[1] - wclk[1]); }));
+  window.__act = { heads, deskClock: clk, wallClock: wclk, wallR: Math.round(wR) };
   hud(t);
   return true;
 };

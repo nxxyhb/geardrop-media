@@ -320,8 +320,8 @@
     const skin = '#f3cdb8', pants = o.pants || '#26262e';
     const B = M4.mul(base, M4.RY(o.bodyYaw || 0));
     const sp = { spec: 0.45 };
-    // legs + shoes
-    for (const s of [-1, 1]) {
+    // legs + shoes (o.noLegs: 이불 속 등 안 보일 때 생략 — 신발이 이불을 뚫고 점처럼 보이는 문제)
+    if (!o.noLegs) for (const s of [-1, 1]) {
       const lk = (o.legSwing || 0) * s - (o.sit || 0) * Math.PI / 2;
       const L = M4.chain(B, M4.T(0.12 * s, 0.46, 0), M4.RZ((o.legSpread || 0) * s), M4.RX(lk));
       D(m.cyl, M4.chain(L, M4.T(0, -0.22, 0), M4.S(0.17, 0.46, 0.17)), pants, sp);

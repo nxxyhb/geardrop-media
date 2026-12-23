@@ -84,7 +84,7 @@ def bell(t0, t1, amp=0.22):
     add(hero, s * e * amp, t0)
 section(0.0, 0.8, 120, 0.6, -5)
 section(1.0, 5.9, 120)
-section(5.9, 14.95, 150)
+section(5.9, 14.45, 150)   # video #2: 14.5~15.5 BGM 정적(초침 똑딱만) → 15.5 첫 벨
 section(16.8, 18.0, 150, 0.5, 2)
 section(18.0, 19.9, 120, 0.7)
 sfx = np.zeros(N, np.float32); hero = np.zeros(N, np.float32)
@@ -101,9 +101,11 @@ for k, mn in enumerate([84, 88, 91, 96]): tone(10.75 + k * 0.09, NOTE(mn), 0.5, 
 chirp(12.45, 2600, 0.09); chirp(13.3, 2900, 0.07)                           # 새 짹
 tick(14.4, 0.35, 1800); pop(14.41, 0.1, 500)                               # 전원 '틱'
 boom(14.85, 0.2, 140, 0.2, 0.4)                                            # 탁자에 톡
+for k in range(4): tick(14.55 + k * 0.25, 0.3 if k % 2 == 0 else 0.24, 2400 if k % 2 == 0 else 1900)   # 14.5~15.5 초침 똑…딱…(정적 속)
 for k in range(16): tick(15.5 + k * 0.05, 0.12, 3000)                      # 초침 두 바퀴 똑딱똑딱
 chirp(15.6, 2700, 0.08)                                                    # 새 짹
-bell(15.9, 18.0, 0.2)                                                      # 따르르릉 (시계)
+_s = sfx; sfx = hero; boom(15.5, 0.35, 300, 0.25, 0.6); tone(15.5, 2350, 0.5, 0.35, 0.2); sfx = _s   # 15.5 첫 벨 '땡'
+bell(15.52, 18.0, 0.42)                                                    # 따르르릉 (시계) — video #2: 크게
 pop(16.32, 0.2, 1500)                                                      # 눈 번쩍
 pop(17.2, 0.16, 1800)                                                      # 눈 동그래짐
 sigh(17.5, 0.5, 0.45)                                                      # 하…
@@ -123,9 +125,14 @@ for p, st in SEG:
 k = int(SR * 0.06); duck = np.convolve(duck, np.ones(k) / k, mode='same').astype(np.float32)
 bgm *= duck
 sfx *= 1 - (1 - duck) / 0.7 * 0.5
-hero *= 1 - (1 - duck) / 0.7 * 0.6
-mix = vo * 1.0 + bgm * 0.75 + sfx * 0.7 + hero * 0.6
+hero *= 1 - (1 - duck) / 0.7 * 0.45
+# 19.0~19.9 룸톤 꼬리(방 공기 + 아주 작은 피치카토 여운) — video #1 하드컷 수정
+room = lowpass(noise(N, 77), 0.02) * 6
+re = np.zeros(N, np.float32); i0 = int(18.7 * SR); re[i0:] = np.minimum(1, np.arange(N - i0) / (SR * 0.3))
+room *= re * 0.05
+for k, mn in enumerate([72, 76, 79]): add(bgm, pluck(NOTE(mn), 0.9, 0.07, 0.35), 19.35 + k * 0.12)
+mix = vo * 1.0 + bgm * 0.75 + sfx * 0.7 + hero * 0.6 + room
 mix /= np.abs(mix).max() / 0.89
-fo = int(SR * 0.5); mix[-fo:] *= np.linspace(1, 0, fo)
+fo = int(SR * 0.3); mix[-fo:] *= np.linspace(1, 0, fo) ** 1.5   # 마지막 0.3초 페이드
 wavfile.write(sys.argv[2], SR, (mix * 32767).astype(np.int16))
 print('ok', len(mix) / SR)
