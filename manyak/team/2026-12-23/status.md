@@ -13,3 +13,5 @@ FAILED 기획자: concept #4 최종(final) 반려 — [숫자오류] 엔딩 시�
 SUBMIT video #1 manyak/posts/2026-12-23-onemore/reel.mp4
 REJECTED video #1: [정렬] 벽시계 7시↔탁상 8:00 모순, 쌍종 소리 약함·끝 하드컷, 떠 있는 손가락 — 상세 qa/video-1.md
 SUBMIT video #2 manyak/posts/2026-12-23-onemore/reel.mp4
+APPROVED video #2: [통과·메모] video#1 fixes 5개 해소(벽시계 8:00·쌍종·끝 페이드·배지 겹침), 자동 측정 통과
+READY manyak/posts/2026-12-23-onemore/reel.mp4
