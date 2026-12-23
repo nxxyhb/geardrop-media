@@ -9,3 +9,4 @@ SUBMIT concept #3 manyak/team/2026-12-23/concept.md
 REJECTED concept #3: [타이밍] 사건 간격 15.2→15.5 0.3초·0.4→컷0.8 0.4초 하한 미달 — 상세 qa/concept-3.md
 SUBMIT concept #4 manyak/team/2026-12-23/concept.md
 REJECTED concept #4: [숫자오류] 엔딩 9:58→10:00(+2시간 규칙), 문장3 음절 14→15·B2 간격 0.03 — 상세 qa/concept-4.md
+FAILED 기획자: concept #4 최종(final) 반려 — [숫자오류] 엔딩 시계 10:00 정정·문장3 음절/B2 간격 0.03 (상세 qa/concept-4.md)
