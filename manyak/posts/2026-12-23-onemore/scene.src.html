@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>만약에 EP12 릴스 하나에 2시간씩 사라진다면</title>
+<link rel="stylesheet" href="../../engine/hud.css">
+<style>
+  /* concept 1080 좌표 → CSS(÷2): 제목 y250~400 → 125~200 · C 시각 제목 아래 · 말풍선·팝 y450~560 → 225~280 · 자막 640 */
+  #titleRow{top:126px;}
+  #title{font-size:30px;line-height:1.22;}
+  #clkRow{top:146px;}
+  #clk{font-size:44px;line-height:1.05;color:#fff;-webkit-text-stroke:7px #111;paint-order:stroke fill;white-space:nowrap;transform-origin:center center;letter-spacing:1px;}
+  #bubRow{top:226px;}
+  #bub{position:relative;display:inline-block;font-size:28px;line-height:1.2;color:#1d1d26;background:#fff;border:3px solid #1d1d26;border-radius:22px;padding:6px 20px 9px;white-space:nowrap;transform-origin:center bottom;box-shadow:0 5px 12px rgba(0,0,0,.28);}
+  #bub:after{content:'';position:absolute;left:50%;bottom:-15px;margin-left:-11px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:15px solid #1d1d26;}
+  #popRow{top:226px;}
+  #pop{font-size:33px;line-height:1.2;color:#ffe14d;-webkit-text-stroke:7px #111;paint-order:stroke fill;white-space:nowrap;}
+  #rew{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.14) 0 3px,rgba(0,0,0,0) 3px 9px);}
+  #endRow{top:212px;}
+  #end{width:320px;}
+  #end .card{padding:10px 10px 10px;}
+  #end .ep{font-size:22px;}
+  #end .share{font-size:22px;line-height:1.3;margin-top:8px;}
+  #end .next{font-size:15px;margin-top:8px;color:#fff;}
+  body.hudonly, body.hudonly #stage{background:transparent !important;}
+  body.hudonly canvas{visibility:hidden;}
+</style></head>
+<body><div id="stage">
+<canvas id="c" width="1080" height="1920"></canvas>
+<div id="rew"></div>
+<div class="row" id="badgeRow"><div class="in"><span id="badge" class="t">만약에 EP12</span></div></div>
+<div class="row" id="titleRow"><div class="in t" id="title">만약 릴스 하나에<br><span class="y">2시간씩 사라진다면?</span></div></div>
+<div class="row" id="clkRow"><div class="in t" id="clk">11:58</div></div>
+<div class="row" id="bubRow"><div class="in"><span class="t" id="bub">하나만 보고 잘게~</span></div></div>
+<div class="row" id="popRow"><div class="in t" id="pop">출근이네~</div></div>
+<div class="row" id="subRow"><div class="in t" id="sub"></div></div>
+<div class="row" id="endRow"><div class="in" id="end"><div class="card"><div class="ep t">만약에 EP12</div><div class="share t">새벽마다 '하나만 더' 하는<br>친구한테 보내기</div><div class="next t">다음 만약에는 월요일 저녁 7시</div></div></div></div>
+<div id="flash"></div>
+</div>
+<script src="../../engine/engine.js"></script>
+<script>
+'use strict';
+const { M4, rng, clamp, lerp, smooth, easeOutBack, springCamera, drawCharacter, basis, fitText } = ME;
+const E = MiniEngine(document.getElementById('c'));
+const m = E.meshes, D = (...a) => E.draw(...a);
+const DURATION = 19.9;
+const $ = (id) => document.getElementById(id);
+if (/hudonly/.test(location.search)) document.body.classList.add('hudonly');
+const v3 = { add: (a, b) => a.map((x, k) => x + b[k]), sub: (a, b) => a.map((x, k) => x - b[k]), mul: (a, s) => a.map((x) => x * s), len: (a) => Math.hypot(a[0], a[1], a[2]), lerp: (a, b, u) => a.map((x, k) => x + (b[k] - x) * u), norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return a.map(x => x / l); } };
+const SKIN = '#f3cdb8';
+const OW = { shirt: '#c9ccd3', noPocket: true, pants: '#3b4a5a', hood: true }; // 주인: 연회색 후드티, 단발
+let ACT = { heads: [] };
+const W = (B, p) => M4.apply(B, p);
+const gauss = (t, c, w) => Math.exp(-Math.pow((t - c) / w, 2));
+
+// ---------------- 타임라인 (concept #4 + 반려 fixes: 엔딩 8:00→10:00, 17.0 눈 → 17.2) ----------------
+function sceneAt(t) {
+  if (t < 0.8) return 'open';
+  if (t < 3.4) return 'night';
+  if (t < 5.9) return 'top';
+  if (t < 8.65) return 'wide';
+  if (t < 11.6) return 'close';
+  if (t < 13.85) return 'bright';
+  if (t < 16.8) return 'off';
+  if (t < 18.0) return 'rev';
+  return 'end';
+}
+const SWIPES = [2.4, 3.9, 5.9, 10.6, 18.5];
+const T_LOOK0 = 0.3, T_B0 = 1.8, T_PUH = 2.8, T_GIG = 4.3, T_UP = 5.3, T_DOWN = 8.9, T_CEIL = 9.4, T_RAISE = 10.0, T_BLANK = 12.4, T_OFF = 14.4, T_PUT = 14.8, T_PUSH = 15.5, T_RING = 15.9, T_WAKE = 16.3, T_REV = 16.8, T_ROUND = 17.2, T_SIGH = 17.5, T_PRESS = 18.0, T_SUR2 = 18.9;
+// 방 시계 시각(분 단위, 0 = 0:00). 넘길 때마다 +120분, 0.3초 동안 바늘이 휙 돎
+function clockMin(t) {
+  if (t < 0.8) return 3 * 60 + 58;          // 콜드 오픈: 4시 근처(숫자 없음)
+  let v = 23 * 60 + 58;
+  for (const s of SWIPES.slice(0, 4)) { const u = clamp((t - s) / 0.3, 0, 1); v += 120 * (1 - Math.pow(1 - u, 3)); }
+  // 폰 꺼진 뒤 2분: 15.5~16.3 푸시인에서 초침 두 바퀴 → 8:00
+  v += 2 * smooth(T_PUSH, T_PUSH + 0.8, t);
+  if (t >= T_PRESS) { const u = clamp((t - 18.5) / 0.3, 0, 1); v = 32 * 60 + (u > 0 ? 120 * (1 - Math.pow(1 - u, 3)) : 0); } // 8:00 → 10:00
+  return v;
+}
+function secAngle(t) { // 초침: 평소 1초 1칸, 푸시인 동안 두 바퀴
+  return -(t * Math.PI / 30) - 4 * Math.PI * smooth(T_PUSH, T_PUSH + 0.8, t);
+}
+const fmt = (mins) => { const h = Math.floor(mins / 60) % 12 || 12, mm = Math.round(mins % 60); return `${h}:${String(mm).padStart(2, '0')}`; };
+function clockText(t) { // C 글자(폰 켜진 동안만)
+  if (t < 1.8) return null;
+  if (t < 2.4) return '11:58';
+  if (t < 3.9) return '1:58';
+  if (t < 5.9) return '3:58';
+  if (t < 10.6) return '5:58';
+  if (t < T_OFF) return '7:58';
+  if (t < T_PRESS) return null;
+  if (t < 18.5) return '8:00';
+  return '10:00';
+}
+const dayL = (t) => t < 10.6 ? 0 : smooth(10.6, 11.2, t); // 7:58 해돋이
+const dark = (t) => t < T_GIG ? 0 : t < 5.9 ? 0.5 * smooth(T_GIG, T_GIG + 0.3, t) : t < 11.6 ? 0.8 : 1; // 다크서클(색만)
+const SCREEN_COL = ['#7ad7ff', '#ff9fd0', '#ffd36b', '#9cf29a', '#c7a6ff', '#ff9f7a'];
+function screenCol(t) { let k = 0; for (const s of SWIPES) if (t >= s + 0.05) k++; return SCREEN_COL[k % SCREEN_COL.length]; }
+const phoneOn = (t) => t < T_OFF || t >= T_PRESS;
+
+// ---------------- textures ----------------
+const tex = (w, h, fn, rep) => E.texture(fn, w, h, rep);
+const TX = {
+  floor: tex(256, 256, (c, w, h) => { c.fillStyle = '#d9b98f'; c.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#d3b085' : '#dfc19a'; c.fillRect(0, i * 64, w, 62); c.fillStyle = '#bf9c73'; c.fillRect(0, i * 64 + 62, w, 2); c.fillRect((i * 97) % w, i * 64, 2, 62); } }, true),
+  wall: tex(128, 128, (c, w, h) => { c.fillStyle = '#eef0f6'; c.fillRect(0, 0, w, h); c.fillStyle = '#e2e5ee'; for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 2, h); }, true),
+  quilt: tex(128, 128, (c, w, h) => { c.fillStyle = '#8fb6ff'; c.fillRect(0, 0, w, h); c.fillStyle = '#a9c7ff'; for (let y = 0; y < h; y += 32) for (let x = (y / 32 % 2) * 32; x < w; x += 64) c.fillRect(x, y, 32, 32); }, true),
+};
+
+// ---------------- helpers ----------------
+function sph(p, r, col, o) { D(m.sphere, M4.chain(M4.T(p[0], p[1], p[2]), M4.S(r)), col, o || { spec: 0.35 }); }
+function boxW(p, s, col, o) { D(m.box, M4.chain(M4.T(p[0], p[1], p[2]), M4.S(s[0], s[1], s[2])), col, o || { spec: 0.2 }); }
+function boxM(B, p, s, col, o) { D(m.box, M4.chain(B, M4.T(p[0], p[1], p[2]), M4.S(s[0], s[1], s[2])), col, o || { spec: 0.2 }); }
+function limbL(B, a, b, r, col) { const d = v3.sub(b, a), L = v3.len(d); if (L < 1e-4) return; D(m.cyl, M4.chain(B, basis(v3.lerp(a, b, 0.5), d, [0.31, 0.17, 1], 1), M4.S(r, L, r)), col, { spec: 0.4 }); }
+const mixC = (a, b, u) => { const A = E.hex(a), B = E.hex(b); return A.map((x, k) => x + (B[k] - x) * u); };
+
+// ---------------- 세트: 원룸 침실 ----------------
+const WALL_Z = -3.0;
+const NS = [1.3, 0, -2.05];            // 침대 옆 탁자(오른쪽)
+const DESK_CLK = [1.18, 0.66, -1.95];  // 탁상 쌍종 시계(바닥 중심)
+const WALL_CLK = [0.05, 2.45, WALL_Z + 0.04];
+function room(t) {
+  const L = dayL(t);
+  D(m.box, M4.chain(M4.T(0, -0.05, 0), M4.S(14, 0.1, 12)), '#ffffff', { tex: TX.floor, tr: [5, 4], spec: 0.15 });
+  D(m.box, M4.chain(M4.T(0, 2.0, WALL_Z - 0.05), M4.S(14, 4.0, 0.1)), '#ffffff', { tex: TX.wall, tr: [6, 2], spec: 0.05 });
+  D(m.box, M4.chain(M4.T(-3.2, 2.0, 0), M4.S(0.1, 4.0, 12)), '#ffffff', { tex: TX.wall, tr: [6, 2], spec: 0.05 });
+  // 창(왼쪽 벽 뒤쪽): 검정 → 짙은 남색 → 7:58 주황 해돋이·밝음
+  const wx = -1.75, wy = 1.85;
+  boxW([wx, wy, WALL_Z + 0.01], [1.25, 1.2, 0.05], '#ffffff', { spec: 0.4 });
+  const night = t < 2.4 && t >= 0.8 ? '#05060d' : '#121a3d';
+  const sky = L > 0 ? mixC(night, '#ffb871', L) : E.hex(night);
+  boxW([wx, wy, WALL_Z + 0.04], [1.1, 1.05, 0.02], sky, { em: 0.55 + 0.4 * L, spec: 0.6 });
+  if (L > 0.01) { sph([wx + 0.18, wy - 0.25 + 0.2 * L, WALL_Z + 0.06], 0.17, mixC('#ff8a3c', '#ffe08a', L), { em: 1, spec: 0, alpha: Math.min(1, L * 1.4) }); }
+  boxW([wx, wy, WALL_Z + 0.07], [0.04, 1.05, 0.01], '#ffffff');
+  boxW([wx, wy - 0.62, WALL_Z + 0.12], [1.35, 0.06, 0.2], '#ffffff'); // 창틀(새 앉는 곳)
+  // 커튼
+  boxW([wx - 0.72, wy + 0.05, WALL_Z + 0.12], [0.22, 1.5, 0.06], '#f4b6c2', { spec: 0.1 });
+  boxW([wx + 0.72, wy + 0.05, WALL_Z + 0.12], [0.22, 1.5, 0.06], '#f4b6c2', { spec: 0.1 });
+  // 벽시계(바늘만, 숫자 없음)
+  wallClock(t);
+  // 침대
+  boxW([0, 0.2, -1.05], [1.75, 0.4, 2.9], '#c99766', { spec: 0.3 });        // 프레임
+  boxW([0, 0.48, -1.05], [1.65, 0.18, 2.8], '#ffffff', { spec: 0.1 });      // 매트리스
+  boxW([0, 0.85, -2.52], [1.85, 1.1, 0.12], '#b98654', { spec: 0.35 });     // 헤드보드
+  D(m.sphere, M4.chain(M4.T(0, 0.86, -2.18), M4.RX(-0.5), M4.S(1.05, 0.28, 0.5)), '#fff7ef', { spec: 0.15 }); // 베개
+  // 침대 옆 탁자
+  boxW([NS[0], 0.31, NS[2]], [0.62, 0.62, 0.55], '#d4a373', { spec: 0.3 });
+  boxW([NS[0], 0.64, NS[2]], [0.66, 0.04, 0.59], '#c08a58', { spec: 0.4 });
+  boxW([NS[0], 0.32, NS[2] + 0.28], [0.4, 0.04, 0.01], '#8a5f36');
+  // 화분
+  D(m.cyl, M4.chain(M4.T(-2.65, 0.22, -2.5), M4.S(0.36, 0.44, 0.36)), '#e98b5a', { spec: 0.3 });
+  sph([-2.65, 0.7, -2.5], 0.32, '#58b368'); sph([-2.57, 0.95, -2.45], 0.22, '#4ea65e');
+  // 새(12.4 이후 창틀 위)
+  if (t >= T_BLANK - 0.2 && t < T_PRESS) bird(t, [wx + 0.35, wy - 0.59, WALL_Z + 0.16]);
+}
+function bird(t, p) {
+  const hopy = Math.max(0, Math.sin((t - T_BLANK) * 9)) * 0.03 * Math.exp(-(t - T_BLANK) * 1.5);
+  const B = M4.chain(M4.T(p[0], p[1] + hopy, p[2]), M4.RY(0.6));
+  D(m.sphere, M4.chain(B, M4.T(0, 0.07, 0), M4.S(0.11, 0.09, 0.08)), '#ffd84d', { spec: 0.3 });
+  D(m.sphere, M4.chain(B, M4.T(0.06, 0.14, 0), M4.S(0.065)), '#ffd84d', { spec: 0.3 });
+  D(m.sphere, M4.chain(B, M4.T(0.11, 0.135, 0), M4.S(0.03, 0.015, 0.015)), '#ff8a3c', { spec: 0.3 });
+  for (const s of [-1, 1]) D(m.sphere, M4.chain(B, M4.T(0.08, 0.155, 0.025 * s), M4.S(0.012)), '#16161b', { spec: 0.9 });
+}
+function hands2(B, mins, sec, R, z0, col) {
+  const hA = -(mins / 720) * 2 * Math.PI, mA = -(mins % 60) / 60 * 2 * Math.PI;
+  D(m.box, M4.chain(B, M4.T(0, 0, z0), M4.RZ(hA), M4.T(0, R * 0.26, 0), M4.S(R * 0.09, R * 0.55, 0.012)), col || '#1d1d26', { spec: 0.2 });
+  D(m.box, M4.chain(B, M4.T(0, 0, z0 + 0.008), M4.RZ(mA), M4.T(0, R * 0.38, 0), M4.S(R * 0.06, R * 0.8, 0.012)), col || '#1d1d26', { spec: 0.2 });
+  if (sec !== null) D(m.box, M4.chain(B, M4.T(0, 0, z0 + 0.016), M4.RZ(sec), M4.T(0, R * 0.4, 0), M4.S(R * 0.025, R * 0.85, 0.008)), '#e84855', { spec: 0.2 });
+  D(m.sphere, M4.chain(B, M4.T(0, 0, z0 + 0.02), M4.S(R * 0.1)), '#1d1d26', { spec: 0.6 });
+}
+function wallClock(t) {
+  const R = 0.42, B = M4.T(WALL_CLK[0], WALL_CLK[1], WALL_CLK[2]);
+  D(m.cyl, M4.chain(B, M4.RX(Math.PI / 2), M4.S(2 * R + 0.08, 0.06, 2 * R + 0.08)), '#ff8fa3', { spec: 0.5 });
+  D(m.cyl, M4.chain(B, M4.T(0, 0, 0.02), M4.RX(Math.PI / 2), M4.S(2 * R, 0.05, 2 * R)), '#fffaf0', { spec: 0.3, em: 0.15 });
+  for (let k = 0; k < 12; k++) { const a = k / 12 * 2 * Math.PI; D(m.box, M4.chain(B, M4.T(Math.sin(a) * R * 0.82, Math.cos(a) * R * 0.82, 0.05), M4.RZ(-a), M4.S(0.025, k % 3 ? 0.04 : 0.08, 0.01)), '#8c8c99', { spec: 0 }); }
+  hands2(B, clockMin(t), null, R, 0.06);
+}
+// 탁상 쌍종 시계: 빨간 바늘(알람)이 8시 위치. ring: 종 흔들림
+function deskClock(t, pos, yaw) {
+  const ring = t >= T_RING && t < T_PRESS + 0.05 ? 1 : 0;
+  const sh = ring ? Math.sin(t * 90) * 0.06 : 0;
+  const B = M4.chain(M4.T(pos[0], pos[1], pos[2]), M4.RY(yaw), M4.RZ(sh * 0.4));
+  const R = 0.15, cy = 0.2;
+  // 다리
+  for (const s of [-1, 1]) limbL(B, [0.09 * s, 0.07, 0], [0.06 * s, 0.0, 0.03], 0.025, '#3a3f4a');
+  D(m.cyl, M4.chain(B, M4.T(0, cy, 0), M4.RX(Math.PI / 2), M4.S(2 * R + 0.03, 0.1, 2 * R + 0.03)), '#e84855', { spec: 0.6 });
+  const F = M4.chain(B, M4.T(0, cy, 0.05));
+  D(m.cyl, M4.chain(F, M4.RX(Math.PI / 2), M4.S(2 * R - 0.02, 0.012, 2 * R - 0.02)), '#fffaf0', { spec: 0.3, em: 0.2 });
+  for (let k = 0; k < 12; k++) { const a = k / 12 * 2 * Math.PI; D(m.box, M4.chain(F, M4.T(Math.sin(a) * R * 0.78, Math.cos(a) * R * 0.78, 0.008), M4.RZ(-a), M4.S(0.01, 0.022, 0.004)), '#8c8c99', { spec: 0 }); }
+  // 빨간 알람 바늘: 8시(분 0)
+  D(m.box, M4.chain(F, M4.T(0, 0, 0.012), M4.RZ(-(8 / 12) * 2 * Math.PI), M4.T(0, R * 0.3, 0), M4.S(R * 0.07, R * 0.62, 0.004)), '#ff2d3c', { spec: 0.2, em: 0.25 });
+  hands2(F, clockMin(t), secAngle(t), R * 0.95, 0.018);
+  // 종 두 개 + 망치
+  for (const s of [-1, 1]) {
+    const bs = ring ? Math.sin(t * 110 + s) * 0.12 : 0;
+    D(m.hemi, M4.chain(B, M4.T(0.12 * s, cy + R + 0.03, 0), M4.RZ(-0.55 * s + bs), M4.S(0.13)), '#ffd166', { spec: 0.9 });
+  }
+  limbL(B, [0, cy + R, 0], [0, cy + R + 0.08, 0], 0.012, '#3a3f4a');
+  D(m.sphere, M4.chain(B, M4.T(ring ? Math.sin(t * 120) * 0.05 : 0, cy + R + 0.1, 0), M4.S(0.035)), '#3a3f4a', { spec: 0.6 });
+  return B;
+}
+
+// ---------------- 사람 ----------------
+// hands: 로컬 좌표 [{p, n, f, out, open}] (편 손: 손가락 붙임 + 엄지)
+function person(B, o, hands) {
+  o = Object.assign({}, OW, o || {});
+  if (hands) o.noArms = true;
+  const Hd = drawCharacter(E, B, o);
+  const sc = Math.hypot(B[0], B[1], B[2]);
+  // 다크서클(눈 아래 색 면만, 형태 변화 없음)
+  const dk = o.dark || 0;
+  if (dk > 0.01) for (const s of [-1, 1]) D(m.sphere, M4.chain(Hd, M4.T(0.15 * s, -0.215, 0.37), M4.S(0.1, 0.03, 0.03)), '#8a6a8f', { alpha: 0.35 + 0.45 * dk, spec: 0 });
+  if (hands) {
+    const Bb = M4.mul(B, M4.RY(o.bodyYaw || 0));
+    for (let i = 0; i < 2; i++) {
+      const s = i ? 1 : -1, h = hands[i]; if (!h) continue;
+      const sh = [0.3 * s, 1.02, 0];
+      const L = v3.len(v3.sub(h.p, sh)), seg = 0.34;
+      const out = v3.norm(h.out || [0.6 * s, -0.4, -0.3]);
+      const b = Math.sqrt(Math.max(0, seg * seg - (L / 2) * (L / 2)));
+      const el = v3.add(v3.lerp(sh, h.p, 0.5), v3.mul(out, b));
+      limbL(Bb, sh, el, 0.14, o.shirt); limbL(Bb, el, h.p, 0.14, o.shirt);
+      D(m.sphere, M4.chain(Bb, M4.T(el[0], el[1], el[2]), M4.S(0.145)), o.shirt, { spec: 0.4 });
+      D(m.sphere, M4.chain(Bb, M4.T(h.p[0], h.p[1], h.p[2]), M4.S(0.16)), o.shirt, { spec: 0.4 });
+      const hd = v3.norm(v3.sub(h.p, el)); const hp = v3.add(h.p, v3.mul(hd, 0.1));
+      const HB = M4.chain(Bb, basis(hp, h.n || [0, 1, 0], h.f || hd, 1));
+      // 편 손: 납작한 손바닥 + 붙인 네 손가락(같은 길이) + 옆 엄지
+      D(m.sphere, M4.mul(HB, M4.S(0.26, 0.07, 0.3)), SKIN, { spec: 0.3 });
+      for (const fx of [-0.09, -0.03, 0.03, 0.09]) D(m.sphere, M4.chain(HB, M4.T(fx, 0, 0.15), M4.S(0.058, 0.055, 0.15)), SKIN, { spec: 0.3 });
+      const th = (h.thumb || 1) * s;
+      D(m.sphere, M4.chain(HB, M4.T(0.15 * th, 0.0 + (h.thumbUp || 0), 0.02 + (h.thumbZ || 0)), M4.RY(0.6 * th), M4.S(0.06, 0.055, 0.14)), SKIN, { spec: 0.3 });
+    }
+  }
+  ACT.heads.push({ who: 'owner', p: W(Hd, [0, 0, 0]), r: 0.44 * sc });
+  return Hd;
+}
+// 폰: 로컬 위치 p, 화면 법선 nrm(로컬), on: 화면 켜짐
+function phone(Bb, p, nrm, up, on, col, glow) {
+  const P = M4.chain(Bb, basis(p, up, v3.mul(nrm, -1), 1));
+  D(m.box, M4.mul(P, M4.S(0.2, 0.36, 0.03)), '#4f7cff', { spec: 0.7 });
+  D(m.box, M4.chain(P, M4.T(0, 0, -0.016), M4.S(0.18, 0.33, 0.005)), on ? col : '#101218', { em: on ? 0.95 : 0, spec: 0.3 });
+  if (on && glow > 0) D(m.box, M4.chain(P, M4.T(0, 0.04 * glow, -0.017), M4.S(0.15, 0.08, 0.004)), '#ffffff', { em: 1, alpha: 0.6 * glow, spec: 0 }); // 쓸기 '슉' 빛줄
+}
+// 침대에 기대 누운 몸: 엉덩이 축 기준 뒤로 0.95rad
+const HIP = [0, 0.6, -1.15], TILT = 0.95;
+const BED_B = () => M4.chain(M4.T(HIP[0], HIP[1], HIP[2]), M4.RX(-TILT), M4.T(0, -0.46, 0));
+// 로컬 폰·손 위치
+const PH = { p: [0.4, 0.66, 0.7], n: [-0.3, 0.55, -0.6], up: [0, 0.75, 0.6] };
+function swipeAmt(t) { let a = 0; for (const s of SWIPES) { const d = t - s; if (d > -0.12 && d < 0.2) a = Math.max(a, d < 0 ? 1 + d / 0.12 : 1 - d / 0.2); } return a; } // 엄지 위로 0..1
+function holdHands(t, raise) {
+  // 한 손(오른손)은 폰 아래쪽을 받쳐 쥠(손가락은 폰 뒤로 붙여 세움, 엄지는 화면 위), 다른 손은 이불 위에 편 채
+  const sw = swipeAmt(t), r = raise === undefined ? 1 : raise;
+  const base = [PH.p[0], lerp(0.72, PH.p[1], r), lerp(0.42, PH.p[2], r)];
+  return [
+    { p: [-0.3, 0.6, 0.22], n: [0, 1, 0.25], f: [0.25, -0.1, 1], out: [-1, -0.3, -0.3] },
+    { p: r > 0.5 ? v3.add(base, v3.add(v3.mul(v3.norm(PH.up), -0.34), [0.05, 0, 0])) : [base[0] + 0.05, base[1] - 0.2, base[2] + 0.02], n: r > 0.5 ? PH.n.map(v => -v) : [0, 1, 0], f: r > 0.5 ? PH.up : [-0.3, 0, 1], out: [1, -0.6, -0.3], thumb: -1, thumbUp: 0.02 + 0.06 * sw, thumbZ: 0.05 },
+  ];
+}
+function blanket(t, B) {
+  const up = t >= T_BLANK && t < T_PRESS ? smooth(T_BLANK, T_BLANK + 0.4, t) : (t >= T_PRESS ? 0 : 0);
+  const Q = { tex: TX.quilt, tr: [2, 2], spec: 0.1 };
+  // 다리 위(침대 위 평평)
+  D(m.box, M4.chain(M4.T(0, 0.68, -0.35), M4.S(1.6, 0.22, 1.75)), '#ffffff', Q);
+  // 배·가슴(몸 기울기 따라): 12.4 가슴까지 끌어올림
+  const top = lerp(0.88, 1.02, up);
+  D(m.box, M4.chain(B, M4.T(0, (0.35 + top) / 2, 0.2), M4.S(1.15, top - 0.35, 0.3)), '#ffffff', Object.assign({}, Q, { tr: [2, 1] }));
+}
+function owner(t) {
+  const B = BED_B();
+  const o = { sit: 0.4, dark: dark(t), mouth: 0.1 };
+  let hands = holdHands(t), ph = true, raise = 1;
+  const talk = (a, b) => t > a && t < b ? 0.3 + 0.45 * Math.abs(Math.sin(t * 21)) : 0;
+  const sc = sceneAt(t);
+  if (sc === 'open') { // 놀란 얼굴, 0.3 눈동자가 벽시계 쪽(위)으로
+    Object.assign(o, { surprise: 1, mouth: 1.0, headPitch: 0.05, gazeY: lerp(-0.6, 1.0, smooth(T_LOOK0, T_LOOK0 + 0.12, t)), gazeX: -0.2 * smooth(T_LOOK0, T_LOOK0 + 0.12, t) });
+  } else if (t < T_UP) {
+    Object.assign(o, { headPitch: 0.12, gazeY: -0.9, mouth: talk(T_B0, 3.15) || 0.1 });
+    if (t >= T_PUH && t < 3.4) Object.assign(o, { smileEyes: 1, grin: 1, mouth: 0.2 });
+    if (t >= T_GIG) Object.assign(o, { smileEyes: 1, grin: 1, mouth: 0.25 + 0.2 * Math.abs(Math.sin(t * 16)) });
+  } else if (t < 5.9) { // 5.3 벽시계를 올려다보며 눈 커짐
+    Object.assign(o, { surprise: 1, mouth: 1.0, headPitch: -0.35, gazeY: 1.0 });
+  } else if (t < T_DOWN) { // 넓은 샷: 놀란 얼굴로 폰 고정, 엄지는 화면 위에 멈춤
+    Object.assign(o, { surprise: 1, mouth: 0.8, headPitch: 0.12, gazeY: -0.9 });
+  } else if (t < 11.6) {
+    if (t < T_RAISE) { // 8.9 폰을 가슴 위에 내려놓음 → 9.4 천장 응시(결심)
+      raise = 1 - smooth(T_DOWN, T_DOWN + 0.2, t);
+      Object.assign(o, t < T_CEIL ? { headPitch: 0.1, gazeY: -0.5, mouth: 0.15 } : { headPitch: -0.3, gazeY: 1.0, mouth: 0.05, browTilt: -0.2 });
+    } else { // 10.0 다시 듦 + B2, 10.6 넘김 → 해돋이
+      raise = smooth(T_RAISE, T_RAISE + 0.2, t);
+      Object.assign(o, { headPitch: 0.12, gazeY: -0.9, mouth: talk(10.05, 11.23) || 0.1, smileEyes: t < 10.6 ? 1 : 0, surprise: t >= 10.75 ? 0.5 : 0 });
+    }
+    hands = holdHands(t, raise);
+  } else if (t < 13.85) { // 눈 퀭, 12.4 이불 끌어올림
+    const pull = gauss(t, T_BLANK + 0.15, 0.2);
+    hands = holdHands(t, 1 - pull * 0.9);
+    Object.assign(o, { headPitch: 0.1, gazeY: -0.9, blink: 0.55, mouth: 0.05 });
+  } else if (t < T_REV) {
+    if (t < T_PUT) { Object.assign(o, { headPitch: 0.12, gazeY: -0.9, blink: 0.55 }); }
+    else { // 폰을 탁자에 내려놓고 눈 감음·미소 → 16.3 번쩍
+      ph = false;
+      const u = smooth(T_PUT, T_PUT + 0.3, t);
+      const rh = [lerp(0.15, 0.75, gauss(t, T_PUT + 0.12, 0.13)), 0.72, 0.42];
+      hands = [{ p: [-0.18, 0.74, 0.44], n: [0, 1, 0.2], f: [0.2, 0, 1], out: [-1, -0.5, -0.3] }, { p: rh, n: [0, 1, 0.2], f: [-0.2, 0, 1], out: [1, -0.5, -0.3], thumb: -1 }];
+      Object.assign(o, t < T_WAKE ? { headPitch: 0.05, blink: u, grin: u > 0.5 ? 0.6 : 0, mouth: 0 } : { surprise: 1, mouth: 0.9, headPitch: -0.05, gazeY: 0.2 });
+    }
+  } else { // 반전: 이불 속 눈 크게 → 17.2 동그래짐 → 17.5 한숨
+    ph = false;
+    hands = [{ p: [-0.2, 0.7, 0.36], n: [0, 1, 0.2], f: [0.2, 0, 1], out: [-1, -0.5, -0.3] }, { p: [0.2, 0.7, 0.36], n: [0, 1, 0.2], f: [-0.2, 0, 1], out: [1, -0.5, -0.3], thumb: -1 }];
+    const rnd = smooth(T_ROUND, T_ROUND + 0.1, t);
+    Object.assign(o, { surprise: 0.6 + 0.4 * rnd, mouth: t >= T_SIGH ? 0.9 : (talk(16.95, 17.8) || 0.3), headPitch: 0.0, gazeY: 0.1 });
+  }
+  if (t >= T_OFF && t < T_PUT) { // 14.4 엄지로 전원 버튼 '틱'
+    hands[1].thumbUp = 0.04; hands[1].thumbZ = 0.02;
+  }
+  const Hd = person(B, o, hands);
+  if (ph) {
+    const sw = swipeAmt(t);
+    const p = [PH.p[0], lerp(0.72, PH.p[1], raise), lerp(0.42, PH.p[2], raise)];
+    const n = raise > 0.5 ? PH.n : [0, 1, 0.1];
+    phone(B, p, n, raise > 0.5 ? PH.up : [0, 0, 1], phoneOn(t), screenCol(t), sw);
+    if (phoneOn(t)) { const g = W(B, [p[0], p[1] + 0.2, p[2] - 0.15]); sph(g, 0.22, screenCol(t), { alpha: 0.12, em: 1, spec: 0 }); }
+  }
+  blanket(t, B);
+  return Hd;
+}
+// 엔딩: 침대에 앉아 오른손 편 손바닥으로 시계 위를 '탁', 왼손에 불 켜진 폰
+const SEAT = [0.42, 0.15, -1.45], SEAT_YAW = 0.35;
+function ownerEnd(t) {
+  const B = M4.chain(M4.T(SEAT[0], SEAT[1], SEAT[2]), M4.RY(SEAT_YAW));
+  const press = 1 - smooth(18.3, 18.45, t);
+  // 시계 위치(로컬)
+  const Bi = M4.chain(M4.RY(-SEAT_YAW), M4.T(-SEAT[0], -SEAT[1], -SEAT[2]));
+  const ct = W(Bi, [DESK_CLK[0], DESK_CLK[1] + 0.45, DESK_CLK[2]]);
+  const rh = v3.lerp([0.3, 0.8, 0.4], ct, press);
+  const sw = swipeAmt(t);
+  const lp = [-0.12, 1.0, 0.5];
+  const sur = smooth(T_SUR2, T_SUR2 + 0.1, t);
+  const o = { sit: 1, dark: 1, headPitch: 0.15 - 0.1 * sur, gazeY: -0.9 + 0.6 * sur, gazeX: 0.3 * (1 - sur), surprise: sur, mouth: sur ? 0.9 : 0.15, browTilt: sur ? 0 : -0.15 };
+  if (t < 18.5) Object.assign(o, { headYaw: 0.35 * press, gazeX: 1 * press });
+  person(B, o, [
+    { p: [lp[0] - 0.04, lp[1] - 0.08, lp[2] - 0.04], n: [0.9, 0.2, -0.3], f: [0, 0.8, 0.5], out: [-1, -0.5, -0.4], thumbUp: 0.02 + 0.06 * sw, thumbZ: 0.06 },
+    { p: rh, n: [0, 1, 0], f: [-0.3, 0, 1], out: [1, 0.1, -0.3], thumb: -1 }]);
+  phone(B, lp, [0, 0.5, -0.8], [0, 0.85, 0.5], true, screenCol(t), sw);
+  // 다리 위 이불
+  D(m.box, M4.chain(M4.T(0.05, 0.68, -0.5), M4.S(1.6, 0.22, 1.6)), '#ffffff', { tex: TX.quilt, tr: [2, 2], spec: 0.1 });
+}
+function phoneOnTable(t) { // 14.8 이후 탁자 위(시계 옆)
+  if (t < T_PUT + 0.15 || t >= T_PRESS) return;
+  const P = M4.chain(M4.T(NS[0] - 0.05, 0.67, NS[2] + 0.18), M4.RY(0.3));
+  D(m.box, M4.mul(P, M4.S(0.17, 0.025, 0.3)), '#2b2d36', { spec: 0.8 });
+}
+
+// ---------------- 장면 ----------------
+function scene(t) {
+  room(t);
+  const sc = sceneAt(t);
+  deskClock(t, DESK_CLK, -0.55);
+  phoneOnTable(t);
+  if (sc === 'end') ownerEnd(t);
+  else owner(t);
+  // 폰 불빛(밤): 얼굴 근처 은은한 빛
+}
+
+// ---------------- camera ----------------
+const HEAD_W = [0, 1.22, -1.98];
+const SHOTS = [
+  { t0: 0, snap: true, target: (t) => ({ pos: [-0.3, 2.1, 1.6 - t * 0.1], look: [0.0, 1.12, -2.0], fov: 44 }) },               // 베개 높이 낮은 앵글
+  { t0: 0.8, snap: true, target: (t) => ({ pos: [1.55, 2.35, 0.75 - (t - 0.8) * 0.06], look: [0.15, 1.45, -2.0], fov: 46 }) },       // 침대 옆 투샷
+  { t0: 3.4, snap: true, target: (t) => ({ pos: [-0.35, 3.5, 0.25 - (t - 3.4) * 0.05], look: [0.0, 1.35, -1.9], fov: 46 }) },          // 살짝 부감
+  { t0: 5.9, snap: true, target: (t) => ({ pos: [0.15, 2.45, 3.5 - (t - 5.9) * 0.08], look: [-0.15, 1.55, -1.9], fov: 52 }) },          // 방 전체 넓은 샷
+  { t0: 8.65, snap: true, target: (t) => ({ pos: [1.05, 2.1, 1.75 - (t - 8.65) * 0.04], look: [0.05, 1.25, -1.95], fov: 42 }) },       // 탁자 앞 클로즈업
+  { t0: 11.6, snap: true, target: (t) => ({ pos: [1.4, 3.55, 0.6 - (t - 11.6) * 0.05], look: [0.0, 1.25, -1.8], fov: 46 }) },          // 부감, 햇빛
+  { t0: 13.85, snap: true, target: (t) => { const e = smooth(T_PUSH, T_PUSH + 0.8, t); return { pos: v3.lerp([0.45, 2.05, 1.55 - (t - 13.85) * 0.05], [2.5, 1.4, 0.4], e), look: v3.lerp([0.0, 1.25, -1.9], [0.42, 1.05, -2.0], e), fov: 48 + 8 * e }; } }, // 정면 투샷 → 탁상 시계 푸시인
+  { t0: 16.8, snap: true, target: (t) => ({ pos: [2.5 - (t - 16.8) * 0.02, 1.4, 0.4 - (t - 16.8) * 0.06], look: [0.38, 1.05, -2.0], fov: 54 }) },       // 탁상 시계 클로즈업 + 뒤 주인
+  { t0: 18.0, snap: true, target: (t) => ({ pos: [0.75, 2.75, 3.0 - (t - 18.0) * 0.08], look: [0.6, 1.85, -1.6], fov: 46 }) },          // 정면, 앉음
+];
+const SHAKES = [[2.4, 0.01], [3.9, 0.01], [5.9, 0.03], [10.6, 0.03], [T_RING, 0.012], [T_REV, 0.02], [T_PRESS, 0.02], [18.5, 0.015]];
+function shakeAt(t) {
+  let s = 0; for (const [a, amp] of SHAKES) { const d = t - a; if (d >= 0 && d < 0.45) s = Math.max(s, amp * (1 - d / 0.45)); }
+  if (t >= T_RING && t < T_PRESS) s = Math.max(s, 0.006);
+  return s ? [Math.sin(t * 71) * s, Math.cos(t * 53) * s, 0] : null;
+}
+function envAt(t) {
+  const L = dayL(t);
+  const night = { light: [0.3, 0.8, 0.6], fogNear: 8, fogFar: 30, skyTop: [0.06, 0.07, 0.14], skyBot: [0.08, 0.09, 0.17], fog: [0.07, 0.08, 0.15], amb: [0.48, 0.52, 0.78], gnd: [0.25, 0.25, 0.36] };
+  const day = { light: [-0.5, 0.9, 0.6], fogNear: 14, fogFar: 50, skyTop: [0.99, 0.9, 0.8], skyBot: [1, 0.93, 0.85], fog: [0.99, 0.93, 0.86], amb: [1.08, 1.02, 0.96], gnd: [0.74, 0.66, 0.58] };
+  if (sceneAt(t) === 'open') return Object.assign({}, night, { light: [0.1, -0.2, 1.0], amb: [0.55, 0.62, 0.92] }); // 폰 불빛이 아래에서
+  if (L <= 0) return night;
+  if (L >= 1) return day;
+  const o = {}; for (const k of Object.keys(day)) o[k] = Array.isArray(day[k]) ? day[k].map((v, i) => lerp(night[k][i], v, L)) : lerp(night[k], day[k], L);
+  return o;
+}
+
+// ---------------- HUD ----------------
+const SUBS = [
+  [0.0, 0.8, '또 4시.'],
+  [3.62, 5.9, '자기 전에<br>딱 하나만 본다며?'],
+  [6.45, 9.5, '벌써 6시 됐는데<br>릴스 몇 개째야?'],
+  [11.75, 14.6, '이제 진짜 그만 보고<br>자라고, 제발 좀.'],
+  [18.55, 19.9, '아 또 넘겼네.'],
+];
+const BUBS = [[1.8, 3.4, '하나만 보고 잘게~'], [10.0, 11.6, '진짜 하나만 더~']];
+let lastClk = null, clkT = 0;
+function hud(t) {
+  const s = SUBS.find(([a, b]) => t >= a && t < b);
+  $('sub').innerHTML = s ? s[2] : '';
+  $('subRow').style.opacity = s ? 1 : 0;
+  if (s) fitText($('sub'), 29, 340, 20);
+  const ti = t < 1.6 ? 1 - smooth(1.5, 1.6, t) : 0;
+  $('titleRow').style.opacity = ti.toFixed(3);
+  const b = BUBS.find(([a, e]) => t >= a && t < e);
+  if (b) { $('bub').textContent = b[2]; const u = (t - b[0]) / 0.18; $('bubRow').style.opacity = (1 - smooth(b[1] - 0.08, b[1], t)).toFixed(3); $('bub').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u))).toFixed(3)})`; }
+  else $('bubRow').style.opacity = 0;
+  const bd = t >= 1.55 && t < 18.4 ? smooth(1.55, 1.7, t) * (1 - smooth(18.3, 18.4, t)) : 0;
+  $('badgeRow').style.opacity = bd.toFixed(3);
+  // C 시각: 바뀔 때 '팡' 커짐
+  const ct = clockText(t);
+  if (ct) {
+    $('clk').textContent = ct; $('clkRow').style.opacity = 1;
+    let ch = -9; for (const x of [1.8, 2.4, 3.9, 5.9, 10.6, 18.0, 18.5]) if (t >= x) ch = x;
+    const u = (t - ch) / 0.22; $('clk').style.transform = `scale(${(1 + 0.35 * Math.max(0, 1 - u) * (u >= 0 ? 1 : 0)).toFixed(3)})`;
+    $('clk').style.color = ct === '10:00' || ct === '7:58' ? '#ffe14d' : '#fff';
+  } else $('clkRow').style.opacity = 0;
+  if (t >= 16.8 && t < 18.0) { const u = (t - 16.8) / 1.2; $('pop').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u * 7))).toFixed(3)})`; $('popRow').style.opacity = u > 0.93 ? (1 - (u - 0.93) / 0.07).toFixed(3) : 1; }
+  else $('popRow').style.opacity = 0;
+  const rw = t >= 0.8 && t < 1.0;
+  $('rew').style.opacity = rw ? 0.9 : 0;
+  $('c').style.filter = rw ? 'saturate(0.4) contrast(1.15) blur(1px) hue-rotate(20deg)' : (sceneAt(t) === 'rev' ? 'none' : 'none');
+  let fl = 0; for (const [ft, a] of [[0.8, 0.45], [1.0, 0.3], [3.4, 0.12], [5.9, 0.25], [8.65, 0.12], [11.6, 0.12], [13.85, 0.15], [16.8, 0.35], [18.0, 0.2]]) { const d = t - ft; if (d >= 0 && d < 0.2) fl = Math.max(fl, a * (1 - d / 0.2)); }
+  $('flash').style.opacity = fl.toFixed(3);
+  const ec = smooth(18.4, 18.65, t);
+  $('endRow').style.opacity = ec.toFixed(3);
+  $('end').style.transform = `scale(${(0.85 + 0.15 * easeOutBack(clamp((t - 18.4) / 0.35, 0, 1))).toFixed(3)})`;
+}
+
+window.DURATION = DURATION;
+window.proj = (p) => { const v = window.__vp; const x = v[0] * p[0] + v[4] * p[1] + v[8] * p[2] + v[12], y = v[1] * p[0] + v[5] * p[1] + v[9] * p[2] + v[13], w = v[3] * p[0] + v[7] * p[1] + v[11] * p[2] + v[15]; return [+((x / w * 0.5 + 0.5) * 540).toFixed(0), +((0.5 - y / w * 0.5) * 960).toFixed(0), w]; };
+window.renderAt = function (t) {
+  window.__t = t;
+  let cam = window.CAM_OVERRIDE || springCamera(SHOTS, t, null);
+  const sk = shakeAt(t);
+  if (!window.CAM_OVERRIDE && sk) cam = Object.assign({}, cam, { pos: cam.pos.map((v, k) => v + sk[k] * 1.5), look: cam.look.map((v, k) => v + sk[k]) });
+  E.begin(cam, envAt(t));
+  ACT = { heads: [] };
+  scene(t);
+  window.__vp = E.end();
+  const heads = ACT.heads.map((h) => { const c = window.proj(h.p), e = window.proj(v3.add(h.p, [0, h.r, 0])); return { who: h.who, x: c[0], y: c[1], R: Math.round(Math.hypot(e[0] - c[0], e[1] - c[1])), front: c[2] > 0 }; }).filter(h => h.front);
+  const clk = window.proj([DESK_CLK[0], DESK_CLK[1] + 0.2, DESK_CLK[2]]), wclk = window.proj(WALL_CLK);
+  window.__act = { heads, deskClock: clk, wallClock: wclk };
+  hud(t);
+  return true;
+};
+window.renderAt(0);
+</script>
+</body></html>

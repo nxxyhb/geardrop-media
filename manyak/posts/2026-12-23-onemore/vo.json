@@ -1,0 +1,69 @@
+{
+ "voices": "cartesia sonic-3.5 · 내레이션 Minho 537a82ae speed 1.2 (s5 +atempo 1.1) · 주인 Haeun 4dd4630e speed 1.15",
+ "segments": [
+  {
+   "file": "vo/s1.wav",
+   "speaker": "내레이션",
+   "text": "또 4시.",
+   "start": 0.0,
+   "end": 0.703,
+   "dur": 0.703
+  },
+  {
+   "file": "vo/b0.wav",
+   "speaker": "주인",
+   "text": "하나만 보고 잘게~",
+   "start": 1.8,
+   "end": 3.153,
+   "dur": 1.353
+  },
+  {
+   "file": "vo/s2.wav",
+   "speaker": "내레이션",
+   "text": "자기 전에 딱 하나만 본다며?",
+   "start": 3.62,
+   "end": 5.858,
+   "dur": 2.238
+  },
+  {
+   "file": "vo/s3.wav",
+   "speaker": "내레이션",
+   "text": "벌써 6시 됐는데 릴스 몇 개째야?",
+   "start": 6.45,
+   "end": 9.365,
+   "dur": 2.915
+  },
+  {
+   "file": "vo/b2.wav",
+   "speaker": "주인",
+   "text": "진짜 하나만 더~",
+   "start": 10.05,
+   "end": 11.231,
+   "dur": 1.181
+  },
+  {
+   "file": "vo/s4.wav",
+   "speaker": "내레이션",
+   "text": "이제 진짜 그만 보고 자라고, 제발 좀.",
+   "start": 11.75,
+   "end": 14.543,
+   "dur": 2.793
+  },
+  {
+   "file": "vo/p.wav",
+   "speaker": "주인",
+   "text": "출근이네~",
+   "start": 16.95,
+   "end": 17.799,
+   "dur": 0.849
+  },
+  {
+   "file": "vo/s5.wav",
+   "speaker": "내레이션",
+   "text": "아 또 넘겼네.",
+   "start": 18.55,
+   "end": 19.772,
+   "dur": 1.222
+  }
+ ]
+}
