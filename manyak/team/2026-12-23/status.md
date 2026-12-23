@@ -12,3 +12,4 @@ REJECTED concept #4: [숫자오류] 엔딩 9:58→10:00(+2시간 규칙), 문장
 FAILED 기획자: concept #4 최종(final) 반려 — [숫자오류] 엔딩 시계 10:00 정정·문장3 음절/B2 간격 0.03 (상세 qa/concept-4.md)
 SUBMIT video #1 manyak/posts/2026-12-23-onemore/reel.mp4
 REJECTED video #1: [정렬] 벽시계 7시↔탁상 8:00 모순, 쌍종 소리 약함·끝 하드컷, 떠 있는 손가락 — 상세 qa/video-1.md
+SUBMIT video #2 manyak/posts/2026-12-23-onemore/reel.mp4
