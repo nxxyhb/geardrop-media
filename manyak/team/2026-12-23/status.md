@@ -7,3 +7,4 @@ SUBMIT concept #2 manyak/team/2026-12-23/concept.md
 REJECTED concept #2: [타이밍] 5.9~8.65 '엄지로 쓸기'인데 시계 안 감(규칙 모순) + 5:58 '밝아 오는데'가 12월 서울 새벽과 불일치 — 상세 qa/concept-2.md
 SUBMIT concept #3 manyak/team/2026-12-23/concept.md
 REJECTED concept #3: [타이밍] 사건 간격 15.2→15.5 0.3초·0.4→컷0.8 0.4초 하한 미달 — 상세 qa/concept-3.md
+SUBMIT concept #4 manyak/team/2026-12-23/concept.md
