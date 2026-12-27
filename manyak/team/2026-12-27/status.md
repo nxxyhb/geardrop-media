@@ -8,3 +8,5 @@ REJECTED concept #2: [AI티] S4 '폰 앞에 무릎 꿇어.'가 화면보다 3초
 SUBMIT concept #3 manyak/team/2026-12-27/concept.md
 REJECTED concept #3: [숫자오류][타이밍] 11.4에 읽음 팝·눈 굴림·입 벌림 3사건 동시(기획-8②), 문서 숫자 3건(S2 36→37자, 배치표 563px 옛 문구, 폭 점검 S4a 361·S4b 405)
 SUBMIT concept #4 manyak/team/2026-12-27/concept.md
+APPROVED concept #4: [통과] #3 fixes 반영 확인(11.4 동시 사건 해소, 문서 숫자 3건 정정)
+CONCEPT_DONE
