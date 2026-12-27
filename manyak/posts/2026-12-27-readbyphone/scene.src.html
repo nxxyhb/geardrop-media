@@ -15,12 +15,13 @@
   #pop{font-size:33px;line-height:1.2;color:#ffe14d;-webkit-text-stroke:7px #111;paint-order:stroke fill;white-space:nowrap;}
   #sub{text-shadow:0 0 10px rgba(0,0,0,.75),0 0 4px rgba(0,0,0,.6);}
   #rew{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.14) 0 3px,rgba(0,0,0,0) 3px 9px);}
-  #endRow{top:180px;}
+  #endRow{top:136px;}
   #end{width:320px;}
   #end .card{padding:10px 10px 10px;}
   #end .ep{font-size:20px;}
   #end .share{font-size:22px;line-height:1.25;margin-top:6px;}
-  #end .next{font-size:15px;margin-top:6px;color:#fff;}
+  #end .next{font-size:18px;margin-top:6px;color:#fff;}
+  #end .card{background:#16161e;}
   body.hudonly, body.hudonly #stage{background:transparent !important;}
   body.hudonly canvas{visibility:hidden;}
 </style></head>
@@ -57,14 +58,15 @@ function sceneAt(t) {
   if (t < 0.8) return 'open';
   if (t < 3.4) return 'sofa';
   if (t < 5.9) return 'reach';
-  if (t < 8.9) return 'wide';
+  if (t < 7.3) return 'wide';
+  if (t < 8.9) return 'react';
   if (t < 12.2) return 'alarm';
   if (t < 14.4) return 'kneel';
   if (t < 16.6) return 'beg';
   if (t < 18.1) return 'rev';
   return 'end';
 }
-const T_GLARE = 0.3, T_B0 = 1.5, T_PUT = 1.5, T_EYES = 2.1, T_SQ = 2.6, T_REACH = 3.9, T_DODGE = 4.3, T_FREEZE = 4.9, T_TURN = 5.9, T_SUR = 6.9, T_LEAN = 7.9,
+const T_GLARE = 0.3, T_B0 = 1.5, T_PUT = 1.5, T_EYES = 2.1, T_SQ = 2.6, T_REACH = 3.9, T_DODGE = 4.3, T_FREEZE = 4.9, T_TURN = 5.9, T_SUR = 7.3, T_LEAN = 8.1,
   T_B2 = 10.55, T_ROLL = 10.95, T_READ = 11.4, T_KNEEL = 12.4, T_KNEEL_E = 13.0, T_PRAY = 13.5, T_BOW = 14.8, T_PEEK = 15.6, T_WAKE = 16.0, T_REV = 16.6, T_YAWN = 17.1, T_END = 18.1, T_POUT = 18.7, T_SIGH = 19.3;
 
 // ---------------- textures ----------------
@@ -88,8 +90,8 @@ const WALL_Z = -3.0, LWALL_X = -3.2;
 const TABLE = [0.1, 0, -0.75], TABLE_TOP = 0.44;
 const SOFA_Z = -2.35;
 const SHELF = [1.3, 1.25, WALL_Z + 0.28];
-const SPK = [1.3, 1.29, WALL_Z + 0.3];
-const VAC = [-1.0, 0, 0.15];
+const SPK = [-0.4, 0.0, -0.02]; // 테이블 앞 바닥(video #2: 세 기기를 한 화면에)
+const VAC = [0.55, 0, 0.1];
 const WIN = [LWALL_X + 0.02, 1.65, -1.3];
 function room(t) {
   D(m.box, M4.chain(M4.T(0, -0.05, 0), M4.S(14, 0.1, 12)), '#ffffff', { tex: TX.floor, tr: [5, 4], spec: 0.15 });
@@ -119,7 +121,7 @@ function room(t) {
   boxW([TABLE[0], TABLE_TOP - 0.03, TABLE[2]], [1.35, 0.06, 0.72], '#d9a066', { spec: 0.35 });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) D(m.cyl, M4.chain(M4.T(TABLE[0] + 0.58 * sx, 0.2, TABLE[2] + 0.28 * sz), M4.S(0.07, 0.41, 0.07)), '#b9824e', { spec: 0.3 });
   // 컵
-  D(m.cyl, M4.chain(M4.T(TABLE[0] - 0.42, TABLE_TOP + 0.07, TABLE[2] + 0.12), M4.S(0.11, 0.14, 0.11)), '#ffffff', { spec: 0.5 });
+  D(m.cyl, M4.chain(M4.T(TABLE[0] + 0.42, TABLE_TOP + 0.07, TABLE[2] - 0.26), M4.S(0.11, 0.14, 0.11)), '#ffffff', { spec: 0.5 });
   // 선반 + 화분
   boxW([SHELF[0], SHELF[1], SHELF[2]], [0.9, 0.06, 0.36], '#c99766', { spec: 0.3 });
   D(m.cyl, M4.chain(M4.T(SHELF[0] - 0.3, SHELF[1] + 0.11, SHELF[2]), M4.S(0.14, 0.17, 0.14)), '#e98b5a', { spec: 0.3 });
@@ -162,7 +164,7 @@ function phoneState(t) {
   if (t < 0.8) { st.eyes = { open: 0 }; return st; }
   if (t < T_EYES) return st;
   const pop = easeOutBack(clamp((t - T_EYES) / 0.18, 0, 1));
-  st.eyes = { open: pop, sq: sm(T_SQ, T_SQ + 0.12, t), gx: 0, gy: 0 };
+  st.eyes = { open: pop, sq: sm(T_SQ, T_SQ + 0.12, t), gx: t < 3.4 ? -0.7 : 0, gy: 0 };
   if (t >= T_REACH && t < T_TURN) st.eyes.gx = t < T_DODGE ? -0.4 : -0.8; // 손 쪽 흘겨봄
   if (t >= T_TURN) { st.eyes = { open: 1, sq: 0, lid: 0.45, gx: 0.2, gy: 0 }; }
   if (t >= T_ROLL && t < T_KNEEL - 0.2) { const u = sm(T_ROLL, T_ROLL + 0.15, t); st.eyes = { open: 1, lid: 0.45 * (1 - u) + 0.25 * u, gx: 0.3 * u, gy: 1.1 * u }; }
@@ -175,11 +177,11 @@ function phoneState(t) {
 // 폰 위치·방향(yaw: 화면 법선 방향 RY)
 function phonePose(t) {
   const toOwnerSofa = yawTo(PH_TABLE, [0, 0, SOFA_Z]);
-  const away = yawTo(PH_TABLE, [-1.2, 0, 2.5]); // 창·카메라 쪽(주인에게 등)
+  const away = yawTo(PH_DODGE, [-0.6, 0, 5.0]); // 앞쪽(주인에게 등)
   if (t < 0.8) return { pos: PH_TABLE, yaw: yawTo(PH_TABLE, [0, 0, -1.35]), tilt: 0 };
   if (t < T_PUT) return { inHand: true };
   if (t < T_PUT + 0.28) return { inHand: true, put: sm(T_PUT, T_PUT + 0.28, t) };
-  let pos = PH_TABLE, yaw = t < 3.4 ? yawTo(PH_TABLE, [1.6, 0, -2.4]) : toOwnerSofa;
+  let pos = PH_TABLE, yaw = t < 3.4 ? yawTo(PH_TABLE, [1.5, 0, 0.1]) : toOwnerSofa;
   if (t >= T_DODGE) pos = v3.lerp(PH_TABLE, PH_DODGE, sm(T_DODGE, T_DODGE + 0.14, t));
   if (t >= T_TURN) { pos = PH_DODGE; yaw = lerpAng(yawTo(PH_DODGE, [0, 0, SOFA_Z]), away, sm(T_TURN, T_TURN + 0.4, t)); }
   if (t >= T_WAKE) yaw = lerpAng(away, yawTo(PH_DODGE, [0, 0, KNEEL_Z]), sm(T_WAKE, T_WAKE + 0.3, t));
@@ -221,25 +223,29 @@ function phone(t, handP) {
 }
 
 // ---------------- 스피커·로봇청소기 ----------------
-function devEyesOn(t) { return t >= T_TURN; }
+function devEyesOn(t) { return t >= T_TURN && t < 8.9; } // 8.9 이후 스피커·청소기는 화면 가장자리 소품(눈 끔)
+let DEV = {};
 function speaker(t) {
-  const y0 = yawTo(SPK, [0, 0, SOFA_Z + 0.3]), y1 = yawTo(SPK, [SPK[0], 0, WALL_Z - 1]); // 벽 보기
+  if (t < 0.8) return; // 콜드 오픈(되감기 전) 컷엔 스피커 빼서 썸네일 정리
+  const y0 = yawTo(SPK, [0, 0, SOFA_Z + 0.3]), y1 = yawTo(SPK, [SPK[0] + 1.0, 0, 5.0]); // 주인에게 등
   const yaw = t < T_TURN ? y0 : lerpAng(y0, y1, sm(T_TURN, T_TURN + 0.4, t));
   const hop = t >= T_TURN && t < T_TURN + 0.4 ? Math.sin((t - T_TURN) / 0.4 * Math.PI) * 0.05 : 0;
-  const B = M4.chain(M4.T(SPK[0] + 0.15, SPK[1] + hop, SPK[2]), M4.RY(yaw));
+  const B = M4.chain(M4.T(SPK[0], SPK[1] + hop, SPK[2]), M4.RY(yaw));
   D(m.cyl, M4.chain(B, M4.T(0, 0.22, 0), M4.S(0.36, 0.44, 0.36)), '#5b6170', { spec: 0.3 });
   D(m.cyl, M4.chain(B, M4.T(0, 0.445, 0), M4.S(0.3, 0.015, 0.3)), '#8a92a6', { spec: 0.6 });
   D(m.cyl, M4.chain(B, M4.T(0, 0.45, 0), M4.S(0.1, 0.02, 0.1)), '#7af0ff', { em: 0.9, spec: 0 });
-  if (devEyesOn(t)) eyes(M4.chain(B, M4.T(0, 0.26, 0.18)), 1.2, { open: 1, lid: 0.4 }, '#5b6170');
+  if (devEyesOn(t)) DEV.spk = W(B, [0, 0.26, 0.18]);
+  if (devEyesOn(t)) eyes(M4.chain(B, M4.T(0, 0.26, 0.185)), 1.45, { open: 1, lid: 0.15 }, '#5b6170');
 }
 function vacuum(t) {
-  const y0 = yawTo(VAC, [0, 0, SOFA_Z]), y1 = yawTo(VAC, [WIN[0], 0, WIN[2]]);
+  const y0 = yawTo(VAC, [0, 0, SOFA_Z]), y1 = yawTo(VAC, [VAC[0] - 1.0, 0, 5.0]);
   const yaw = t < T_TURN ? y0 : lerpAng(y0, y1, sm(T_TURN, T_TURN + 0.4, t));
   const B = M4.chain(M4.T(VAC[0], 0, VAC[2]), M4.RY(yaw));
   D(m.cyl, M4.chain(B, M4.T(0, 0.07, 0), M4.S(0.66, 0.13, 0.66)), '#eef1f5', { spec: 0.5 });
   D(m.cyl, M4.chain(B, M4.T(0, 0.14, 0), M4.S(0.5, 0.02, 0.5)), '#c3cad6', { spec: 0.6 });
   D(m.cyl, M4.chain(B, M4.T(0, 0.155, -0.05), M4.S(0.14, 0.02, 0.14)), '#7af0ff', { em: 0.9, spec: 0 });
-  if (devEyesOn(t)) eyes(M4.chain(B, M4.T(0, 0.075, 0.33)), 0.75, { open: 1, lid: 0.4 }, '#eef1f5');
+  if (devEyesOn(t)) DEV.vac = W(B, [0, 0.075, 0.33]);
+  if (devEyesOn(t)) eyes(M4.chain(B, M4.T(0, 0.075, 0.33)), 0.95, { open: 1, lid: 0.4 }, '#eef1f5');
 }
 
 // ---------------- 사람 ----------------
@@ -301,7 +307,7 @@ function owner(t) {
   if (sc === 'open') { // 바닥에 앉아 폰을 노려봄(손 무릎 위), 0.3 찡그림
     pos = FLOOR_POS; legs = LEG_FLOOR;
     const g = sm(T_GLARE, T_GLARE + 0.12, t);
-    Object.assign(o, { surprise: 0.35, browTilt: 0.28 + 0.2 * g, mouth: 0.0, headPitch: 0.12, gazeY: -0.5, puff: 0.35 * g });
+    Object.assign(o, { surprise: 0, browTilt: 0.45 + 0.15 * g, blink: 0.3 + 0.1 * g, mouth: 0.0, headPitch: 0.1, gazeY: -0.45, gazeX: 0.25, puff: 0.45 + 0.3 * g });
     hands = [{ p: [-0.24, 0.7, 0.42], n: [0, 1, 0], f: [-0.1, -0.3, 1], out: [-0.8, -0.2, -0.4] }, { p: [0.24, 0.7, 0.42], n: [0, 1, 0], f: [0.1, -0.3, 1], out: [0.8, -0.2, -0.4] }];
   } else if (t < 3.4) { // 소파: 두 손으로 폰 읽음 → 1.5 내려놓음
     if (t < T_PUT) {
@@ -325,7 +331,7 @@ function owner(t) {
     hands = [KNEE_HAND(-1), { p: rp, n: v3.lerp([0, 1, 0], [-0.7, 0.2, 0.3], r), f: v3.lerp([0.1, -0.2, 1], [0.2, 0.3, 1], r), out: [1, -0.5, -0.3] }];
     Object.assign(o, { headPitch: 0.15, gazeY: -0.5, gazeX: 0.3, mouth: 0.1 });
     if (t >= T_FREEZE) Object.assign(o, { surprise: 1, mouth: 0.6, gazeX: 0.6 });
-  } else if (t < 8.9) { // 넓은 샷: 6.9 놀람 7.9 숙임
+  } else if (t < 8.9) { // 5.9 주인 등 뒤 샷(기기들 등 돌림) → 7.3 주인 얼굴: 놀람 → 8.1 숙임
     lean = 0.08 + 0.25 * sm(T_LEAN, T_LEAN + 0.3, t);
     Object.assign(o, { headPitch: 0.05, gazeY: -0.3, gazeX: 0.2, mouth: 0.15 });
     if (t >= T_SUR) Object.assign(o, { surprise: 1, mouth: 0.8 });
@@ -342,7 +348,7 @@ function owner(t) {
     legs = lerpLeg(LEG_SIT, LEG_KNEEL, k);
     Object.assign(o, { headPitch: -0.05, gazeY: 0, gazeX: 0.2, mouth: 0.15, frown: 0.5 * k });
     const pr = sm(T_PRAY, T_PRAY + 0.2, t);
-    const PRAY = (s) => ({ p: [0.045 * s, 1.0, 0.42], n: [-s, 0, 0], f: [0, 1, 0.15], out: [0.9 * s, -0.6, -0.1], thumb: -1 });
+    const PRAY = (s) => ({ p: [0.045 * s, 0.84, 0.46], n: [-s, 0, 0], f: [0, 1, 0.35], out: [0.9 * s, -0.6, -0.1], thumb: -1 });
     const kh = (s) => KNEE_HAND(s);
     hands = [-1, 1].map(s => { const a = kh(s), b = PRAY(s); if (pr <= 0) return a; return { p: v3.lerp(a.p, b.p, pr), n: v3.norm(v3.lerp(a.n, b.n, pr)), f: v3.norm(v3.lerp(a.f, b.f, pr)), out: b.out, thumb: pr > 0.5 ? -1 : 1 }; });
     if (t >= T_PRAY) Object.assign(o, { frown: 0.8, mouth: 0.1, gazeY: 0.3, gazeX: 0.1, headPitch: -0.05 });
@@ -382,15 +388,16 @@ function scene(t) {
 
 // ---------------- camera ----------------
 const SHOTS = [
-  { t0: 0, snap: true, target: (t) => ({ pos: [0.35, 0.85, 2.7 - t * 0.12], look: [0.05, 0.98, -1.5], fov: 34 }) },            // 테이블 높이: 앞 폰 뒷면, 뒤 노려보는 얼굴
-  { t0: 0.8, snap: true, target: (t) => ({ pos: [4.0, 2.75, 0.2 + (t - 0.8) * 0.03], look: [0.1, 1.08, -1.62], fov: 46 }) },  // 소파 옆 투샷(주인 옆얼굴 + 폰 화면)
+  { t0: 0, snap: true, target: (t) => ({ pos: [-0.3, 0.85, 2.7 - t * 0.12], look: [-0.02, 0.98, -1.5], fov: 34 }) },            // 테이블 높이: 앞 폰 뒷면, 뒤 노려보는 얼굴
+  { t0: 0.8, snap: true, target: (t) => ({ pos: [1.3, 0.9, 0.72 + (t - 0.8) * 0.02], look: [0.08, 1.25, -1.4], fov: 50 }) },  // 소파 옆 투샷(주인 옆얼굴 + 폰 화면)
   { t0: 3.4, snap: true, target: (t) => ({ pos: [-1.25, 1.2, -1.75], look: [0.38, 0.75, -0.85], fov: 44 }) },                    // 테이블 클로즈업: 오른쪽 폰, 왼쪽 손
-  { t0: 5.9, snap: true, target: (t) => ({ pos: [0.25, 2.15, 3.3 - (t - 5.9) * 0.08], look: [-0.1, 0.95, -1.2], fov: 56 }) },     // 거실 전체
+  { t0: 5.9, snap: true, target: (t) => ({ pos: [0.75, 2.9, -2.25 + (t - 5.9) * 0.04], look: [0.12, 0.22, -0.3], fov: 46 }) },     // 주인 머리 뒤 부감: 세 기기 정면→등
+  { t0: 7.3, snap: true, target: (t) => ({ pos: [-0.25, 1.5, 0.9 - (t - 7.3) * 0.08], look: [0, 1.3, -2.0], fov: 46 }) },     // 주인 얼굴 반응
   { t0: 8.9, snap: true, target: (t) => ({ pos: [0.55, 1.6, 2.4 - (t - 8.9) * 0.04], look: [0.22, 1.36, -1.2], fov: 40 }) },     // 테이블 앞: 앞 폰, 뒤 주인
-  { t0: 12.2, snap: true, target: (t) => ({ pos: [0.35, 1.35, 1.8 - (t - 12.2) * 0.05], look: [0.1, 1.22, -1.2], fov: 50 }) },     // 바닥 정면
+  { t0: 12.2, snap: true, target: (t) => ({ pos: [0.3, 1.4, 2.3 - (t - 12.2) * 0.05], look: [0.28, 1.0, -1.2], fov: 50 }) },     // 바닥 정면
   { t0: 14.4, snap: true, target: (t) => ({ pos: [-3.0, 1.3, 1.9 - (t - 14.4) * 0.04], look: [0.1, 1.0, -1.2], fov: 42 }) }, // 옆모습: 오른쪽 폰
   { t0: 16.6, snap: true, target: (t) => ({ pos: [0.8, 1.6, -2.15 - (t - 16.6) * 0.02], look: [0.58, 0.82, -0.75], fov: 38 }) },  // 폰 화면 클로즈업(주인 어깨 너머)
-  { t0: 18.1, snap: true, target: (t) => ({ pos: [0.4, 2.15, 1.15 - (t - 18.1) * 0.05], look: [0.15, 1.5, -2.0], fov: 54 }) },  // 엔딩 부감
+  { t0: 18.1, snap: true, target: (t) => ({ pos: [0.4, 2.15, 1.15 - (t - 18.1) * 0.05], look: [0.15, 1.62, -2.0], fov: 54 }) },  // 엔딩 부감
 ];
 const SHAKES = [[T_EYES, 0.008], [T_DODGE, 0.012], [T_TURN, 0.03], [T_READ, 0.012], [T_KNEEL_E, 0.018], [T_WAKE, 0.01], [T_REV, 0.015], [T_END, 0.012]];
 function shakeAt(t) {
@@ -415,6 +422,7 @@ function hud(t) {
   $('sub').innerHTML = s ? s[2] : '';
   $('subRow').style.opacity = s ? 1 : 0;
   if (s) fitText($('sub'), 29, 340, 20);
+  $('subRow').style.transform = (t >= 12.2 && t < 16.6 && s && !/<br>/.test(s[2])) ? 'translateY(40px)' : '';
   $('titleRow').style.opacity = (t < 1.4 ? 1 - smooth(1.32, 1.4, t) : 0).toFixed(3);
   const b = BUBS.find(([a, e]) => t >= a && t < e);
   if (b) { $('bub').textContent = b[2]; const u = (t - b[0]) / 0.18; $('bubRow').style.opacity = (1 - smooth(b[1] - 0.08, b[1], t)).toFixed(3); $('bub').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u))).toFixed(3)})`; }
@@ -428,7 +436,7 @@ function hud(t) {
   const rw = t >= 0.8 && t < 1.0;
   $('rew').style.opacity = rw ? 0.9 : 0;
   $('c').style.filter = rw ? 'saturate(0.4) contrast(1.15) blur(1px) hue-rotate(20deg)' : 'none';
-  let fl = 0; for (const [ft, a] of [[0.8, 0.45], [1.0, 0.3], [3.4, 0.12], [5.9, 0.28], [8.9, 0.12], [12.2, 0.12], [14.4, 0.12], [16.6, 0.35], [18.1, 0.2]]) { const d = t - ft; if (d >= 0 && d < 0.2) fl = Math.max(fl, a * (1 - d / 0.2)); }
+  let fl = 0; for (const [ft, a] of [[0.8, 0.45], [1.0, 0.3], [3.4, 0.12], [5.9, 0.28], [7.3, 0.2], [8.9, 0.12], [12.2, 0.12], [14.4, 0.12], [16.6, 0.35], [18.1, 0.2]]) { const d = t - ft; if (d >= 0 && d < 0.2) fl = Math.max(fl, a * (1 - d / 0.2)); }
   $('flash').style.opacity = fl.toFixed(3);
   const ec = smooth(18.3, 18.5, t);
   $('endRow').style.opacity = ec.toFixed(3);
@@ -443,12 +451,13 @@ window.renderAt = function (t) {
   const sk = shakeAt(t);
   if (!window.CAM_OVERRIDE && sk) cam = Object.assign({}, cam, { pos: cam.pos.map((v, k) => v + sk[k] * 1.5), look: cam.look.map((v, k) => v + sk[k]) });
   E.begin(cam, envAt(t));
-  ACT = { heads: [] };
+  ACT = { heads: [] }; DEV = {};
   scene(t);
   window.__vp = E.end();
   const heads = ACT.heads.map((h) => { const c = window.proj(h.p), e = window.proj(v3.add(h.p, [0, h.r, 0])); return { who: h.who, x: c[0], y: c[1], R: Math.round(Math.hypot(e[0] - c[0], e[1] - c[1])), front: c[2] > 0 }; }).filter(h => h.front);
   const ph = PHONE_WORLD ? window.proj(PHONE_WORLD) : null;
-  window.__act = { heads, phone: ph };
+  const dv = {}; for (const k in DEV) dv[k] = window.proj(DEV[k]);
+  window.__act = { heads, phone: ph, dev: dv };
   hud(t);
   return true;
 };
