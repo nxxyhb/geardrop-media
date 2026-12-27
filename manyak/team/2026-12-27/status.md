@@ -11,3 +11,4 @@ SUBMIT concept #4 manyak/team/2026-12-27/concept.md
 APPROVED concept #4: [통과] #3 fixes 반영 확인(11.4 동시 사건 해소, 문서 숫자 3건 정정)
 CONCEPT_DONE
 SUBMIT video #1 manyak/posts/2026-12-27-readbyphone/reel.mp4
+REJECTED video #1: [정렬][타이밍][겹침] 12.8초 폰 x1075로 안전선 초과·2.1초 폰 눈 안 읽힘·5.9초 세 기기 등돌림 안 보임·자막↔손·컵, 엔딩 카드↔머리 겹침
