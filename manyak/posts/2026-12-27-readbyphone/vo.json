@@ -1,0 +1,12 @@
+{
+ "voices": "cartesia sonic-3.5 · 내레이션 Minho 537a82ae speed 1.2 (s1 +atempo 1.15) · 주인 Haeun 4dd4630e speed 1.15",
+ "segments": [
+  {"file": "vo/s1.wav", "speaker": "내레이션", "text": "눈 부릅.", "start": 0.0, "dur": 0.770},
+  {"file": "vo/b0.wav", "speaker": "주인", "text": "이따 답장할게~", "start": 1.5, "dur": 1.315},
+  {"file": "vo/s2.wav", "speaker": "내레이션", "text": "내 톡은 맨날 읽고 답장은 안 하더니, 이제는 온 집이 널 읽씹해.", "start": 3.23, "dur": 5.058, "comma_gap": [5.84, 6.31]},
+  {"file": "vo/b2.wav", "speaker": "주인", "text": "알람 좀~", "start": 10.55, "dur": 0.628},
+  {"file": "vo/s4a.wav", "speaker": "내레이션", "text": "결국 무릎 꿇었네.", "start": 12.3, "dur": 1.677},
+  {"file": "vo/s4b.wav", "speaker": "내레이션", "text": "자존심은 어디 뒀어.", "start": 14.3, "dur": 1.399},
+  {"file": "vo/s5.wav", "speaker": "내레이션", "text": "다 네 말이잖아.", "start": 18.25, "dur": 1.195}
+ ]
+}
