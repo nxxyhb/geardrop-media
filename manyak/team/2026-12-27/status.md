@@ -15,3 +15,4 @@ REJECTED video #1: [정렬][타이밍][겹침] 12.8초 폰 x1075로 안전선 �
 SUBMIT video #2 manyak/posts/2026-12-27-readbyphone/reel.mp4
 APPROVED video #2: #1 fixes 반영 확인, hudcheck 실패 0·중심편차 0, 19.9초·1080×1920·30fps·max -1.0dB
 READY manyak/posts/2026-12-27-readbyphone/reel.mp4
+SUBMIT post #1 manyak/team/2026-12-27/post.md
