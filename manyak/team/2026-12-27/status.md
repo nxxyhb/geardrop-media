@@ -16,3 +16,5 @@ SUBMIT video #2 manyak/posts/2026-12-27-readbyphone/reel.mp4
 APPROVED video #2: #1 fixes 반영 확인, hudcheck 실패 0·중심편차 0, 19.9초·1080×1920·30fps·max -1.0dB
 READY manyak/posts/2026-12-27-readbyphone/reel.mp4
 SUBMIT post #1 manyak/team/2026-12-27/post.md
+APPROVED post #1: 캡션·공유·EP13 연번·예약일(12-28 월 19:00)·중복 없음
+SCHEDULED https://app.metricool.com/planner/calendar?blogId=8061293&openWithPostUuid=7149087857971316639
