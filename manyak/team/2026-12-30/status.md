@@ -12,3 +12,4 @@ SUBMIT video #1 manyak/posts/2026-12-30-closebutton/reel.mp4
 REJECTED video #1: [겹침] 자막↔인물 발(4.6·13.5초), 말풍선↔층 표시창(2.0초), 제목↔조명(0~1초), 검지↔입(11~12초). 상세 qa 문서 참조
 SUBMIT video #2 manyak/posts/2026-12-30-closebutton/reel.mp4
 APPROVED video #2: [통과] 겹침 5곳 해결, 가운데 정렬·소리·길이 통과 (메모: 0~1.5초·9~10초 자막이 몸통 가장자리에 살짝 얹힘)
+READY manyak/posts/2026-12-30-closebutton/reel.mp4
