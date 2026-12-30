@@ -6,3 +6,4 @@
 - `build_scene.py` — 장면 HTML의 `<script src>`·`<link rel="stylesheet">`를 인라인해 한 장짜리 scene.html 생성.
 - `sound_ep02.py` — numpy 피치카토 BGM·효과음·내레이션 덕킹 믹스(에피소드마다 복사해 타이밍만 바꿔 쓰기).
 - 장면 예시: `../posts/2026-11-20-dream-everyone-stares/scene.src.html` (EP03, 안전 영역 HUD). EP02 장면은 카운터가 left 20px라 안전 영역 위반 — 참고만.
+- `fitcam.js` — (EP14) 컷 하나의 카메라 look 회전·fov를 격자 탐색해 모든 인물 머리(1.02R)가 x 50..490(CSS) 안이거나 완전히 밖이 되는 값을 찾음. 장면에 `window.SHOT_T0`·`window.shotCam(i,t)`·`__act.h3`(머리 월드 좌표)·`__act.cam`이 있어야 함. `node fitcam.js scene.html <컷번호> [꼭 보여야 할 who,...]`

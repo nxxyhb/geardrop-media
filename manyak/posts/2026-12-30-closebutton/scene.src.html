@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>만약에 EP14 만약 닫힘 버튼이 되감기 버튼이라면</title>
+<link rel="stylesheet" href="../../engine/hud.css">
+<style>
+  /* concept 1080 좌표 → CSS(÷2): 제목 y250~400 → 125~200 · 말풍선·팝 y450~560 → 225~280 · 엔딩 430~570 → 215~ · 자막 640 */
+  #titleRow{top:126px;}
+  #title{font-size:30px;line-height:1.22;}
+  #bubRow{top:226px;}
+  #bub{position:relative;display:inline-block;font-size:28px;line-height:1.2;color:#1d1d26;background:#fff;border:3px solid #1d1d26;border-radius:22px;padding:6px 20px 9px;white-space:nowrap;transform-origin:center bottom;box-shadow:0 5px 12px rgba(0,0,0,.28);}
+  #bub:after{content:'';position:absolute;left:50%;bottom:-15px;margin-left:-11px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:15px solid #1d1d26;}
+  #popRow{top:226px;}
+  #pop{font-size:33px;line-height:1.2;color:#ffe14d;-webkit-text-stroke:7px #111;paint-order:stroke fill;white-space:nowrap;}
+  #sub{text-shadow:0 0 10px rgba(0,0,0,.75),0 0 4px rgba(0,0,0,.6);}
+  #rew{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.16) 0 3px,rgba(0,0,0,0) 3px 9px);}
+  #rewIcon{position:absolute;left:0;right:0;top:420px;display:flex;justify-content:center;opacity:0;}
+  #rewIcon .tri{width:0;height:0;border-top:34px solid transparent;border-bottom:34px solid transparent;border-right:46px solid rgba(255,255,255,.9);margin:0 -4px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4));}
+  #endRow{top:136px;}
+  #end{width:320px;}
+  #end .card{padding:10px 10px 10px;background:#16161e;}
+  #end .ep{font-size:20px;}
+  #end .share{font-size:22px;line-height:1.25;margin-top:6px;}
+  #end .next{font-size:18px;margin-top:6px;color:#fff;}
+  body.hudonly, body.hudonly #stage{background:transparent !important;}
+  body.hudonly canvas{visibility:hidden;}
+</style></head>
+<body><div id="stage">
+<canvas id="c" width="1080" height="1920"></canvas>
+<div id="rew"></div>
+<div id="rewIcon"><div class="tri"></div><div class="tri"></div></div>
+<div class="row" id="badgeRow"><div class="in"><span id="badge" class="t">만약에 EP14</span></div></div>
+<div class="row" id="titleRow"><div class="in t" id="title">만약 닫힘 버튼이<br><span class="y">되감기 버튼이라면?</span></div></div>
+<div class="row" id="bubRow"><div class="in"><span class="t" id="bub">빨리 닫혀라~</span></div></div>
+<div class="row" id="popRow"><div class="in t" id="pop">가만두면 닫혀~</div></div>
+<div class="row" id="subRow"><div class="in t" id="sub"></div></div>
+<div class="row" id="endRow"><div class="in" id="end"><div class="card"><div class="ep t">만약에 EP14</div><div class="share t">닫힘 버튼 연타하는<br>친구한테 보내기</div><div class="next t">다음 만약에는 월요일 저녁 7시</div></div></div></div>
+<div id="flash"></div>
+</div>
+<script src="../../engine/engine.js"></script>
+<script>
+'use strict';
+const { M4, clamp, lerp, smooth, easeOutBack, springCamera, drawCharacter, basis, fitText } = ME;
+const E = MiniEngine(document.getElementById('c'));
+const m = E.meshes, D = (...a) => E.draw(...a);
+const DURATION = 19.9;
+const $ = (id) => document.getElementById(id);
+if (/hudonly/.test(location.search)) document.body.classList.add('hudonly');
+const v3 = { add: (a, b) => a.map((x, k) => x + b[k]), sub: (a, b) => a.map((x, k) => x - b[k]), mul: (a, s) => a.map((x) => x * s), len: (a) => Math.hypot(a[0], a[1], a[2]), lerp: (a, b, u) => a.map((x, k) => x + (b[k] - x) * u), norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return a.map(x => x / l); } };
+const SKIN = '#f3cdb8';
+let ACT = { heads: [] };
+const W = (B, p) => M4.apply(B, p);
+const sm = (a, b, t) => smooth(a, b, t);
+
+// ---------------- 타임라인 (concept #3) ----------------
+const T_CLENCH = 0.3, T_B0 = 1.5, T_RUN1 = 2.1, T_HALF = 2.8, T_RW1 = 3.2, T_P2 = 3.4, T_ARR = 4.1, T_RIDER = 4.5, T_NOD = 4.9, T_RW2 = 5.6,
+  T_LINE = 5.9, T_SWEAT = 6.9, T_REACH = 7.9, T_HOVER = 8.9, T_SQ = 9.9, T_B2 = 11.0, T_DROP = 11.7, T_OPENP = 12.4, T_BRIGHT = 13.0,
+  T_IN1 = 13.2, T_IN2 = 13.7, T_IN3 = 14.2, T_ITCH = 15.0, T_LOOK = 15.7, T_DOWN = 16.1, T_REV = 16.6, T_F2 = 17.1, T_F3 = 17.6, T_END = 18.1, T_POUT = 18.7, T_SIGH = 19.3;
+const REWINDS = [[0.8, 1.0], [T_RW1, 3.4], [T_RW2, 5.9]];
+
+// ---------------- textures ----------------
+const tex = (w, h, fn, rep) => E.texture(fn, w, h, rep);
+const mirror = (fn) => fn; // RY π 판에서도 글자 방향이 맞음(확인됨)
+function digitTex(d) {
+  return tex(128, 128, mirror((c, w, h) => {
+    c.fillStyle = '#15171d'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#ff9a3c'; c.font = 'bold 92px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(d), 74, 70);
+    c.beginPath(); c.moveTo(20, 50); c.lineTo(38, 26); c.lineTo(56, 50); c.closePath(); c.fill(); // 위 화살표
+  }));
+}
+const TX = {
+  floorIn: tex(256, 256, (c, w, h) => { c.fillStyle = '#d8d2c8'; c.fillRect(0, 0, w, h); c.fillStyle = '#cbc4b8'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) c.fillRect(i * 64, j * 64, 64, 64); }, true),
+  floorOut: tex(256, 256, (c, w, h) => { c.fillStyle = '#efe6d6'; c.fillRect(0, 0, w, h); c.fillStyle = '#ddd2bf'; for (let i = 0; i <= 4; i++) { c.fillRect(i * 64, 0, 2, h); c.fillRect(0, i * 64, w, 2); } }, true),
+  wallIn: tex(128, 128, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#c9cfd8'); g.addColorStop(0.5, '#e4e8ee'); g.addColorStop(1, '#c9cfd8'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = '#b4bbc6'; c.fillRect(0, 0, 3, h); }, true),
+  wallOut: tex(128, 128, (c, w, h) => { c.fillStyle = '#f6f1e7'; c.fillRect(0, 0, w, h); c.fillStyle = '#ece4d4'; c.fillRect(0, h - 10, w, 10); }, true),
+  panel: tex(128, 256, mirror((c, w, h) => {
+    c.fillStyle = '#9aa3b0'; c.fillRect(0, 0, w, h); c.fillStyle = '#b8c0cc'; c.fillRect(6, 6, w - 12, h - 12);
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 2; k++) { c.fillStyle = '#ffffff'; c.beginPath(); c.arc(38 + k * 52, 34 + r * 44, 15, 0, 7); c.fill(); c.fillStyle = '#8a92a0'; c.beginPath(); c.arc(38 + k * 52, 34 + r * 44, 5, 0, 7); c.fill(); } // 층 버튼(점만)
+  })),
+};
+TX.dig = [null, digitTex(1), digitTex(2), digitTex(3)];
+
+// ---------------- helpers ----------------
+function sph(p, r, col, o) { D(m.sphere, M4.chain(M4.T(p[0], p[1], p[2]), M4.S(r)), col, o || { spec: 0.35 }); }
+function boxW(p, s, col, o) { D(m.box, M4.chain(M4.T(p[0], p[1], p[2]), M4.S(s[0], s[1], s[2])), col, o || { spec: 0.2 }); }
+function limbL(B, a, b, r, col) { const d = v3.sub(b, a), L = v3.len(d); if (L < 1e-4) return; D(m.cyl, M4.chain(B, basis(v3.lerp(a, b, 0.5), d, [0.31, 0.17, 1], 1), M4.S(r, L, r)), col, { spec: 0.4 }); }
+const yawTo = (from, to) => Math.atan2(to[0] - from[0], to[2] - from[2]);
+const lerpAng = (a, b, u) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * u; };
+const toLocal = (B, p) => { const d = [p[0] - B[12], p[1] - B[13], p[2] - B[14]]; const c = (i) => { const l2 = B[i] * B[i] + B[i + 1] * B[i + 1] + B[i + 2] * B[i + 2]; return (B[i] * d[0] + B[i + 1] * d[1] + B[i + 2] * d[2]) / l2; }; return [c(0), c(4), c(8)]; };
+const inRew = (t) => REWINDS.some(([a, b]) => t >= a && t < b);
+
+// ---------------- 세트: 큰 엘리베이터 + 로비 ----------------
+const CAR_X = 3.6, CAR_BACK = -3.4, FRONT_Z = 0.6, WALL_T = 0.3, DOOR_HW = 1.7, CAR_H = 3.0;
+const PANEL = [2.02, 1.12, FRONT_Z - WALL_T / 2 - 0.012];   // 안쪽 버튼 패널(안쪽 -z를 봄)
+const BTN_OPEN = [PANEL[0], PANEL[1] - 0.05, PANEL[2] - 0.02], BTN_CLOSE = [PANEL[0], PANEL[1] - 0.22, PANEL[2] - 0.02];
+const DISP = [0, 2.72, FRONT_Z - WALL_T / 2 - 0.012];
+function doorOpenAt(t) {
+  if (t < 0.8) return 0.92;
+  if (t < 3.4) return 1 - 0.78 * sm(2.0, T_RW1, t);       // 1.5 누른 뒤 2.0부터 닫힘 → 2.8 반쯤
+  if (t < 5.9) return 1 - 0.62 * sm(3.65, T_RW2, t);      // 3.4 누름 → 닫히는 중 → 5.6 되감김
+  if (t < T_OPENP) return 0.86;                           // 되감긴 뒤 멈춘 상태(아무도 안 누름)
+  if (t < T_REV) return 0.86 + 0.14 * sm(T_OPENP + 0.05, T_BRIGHT, t); // 12.4 열림 → 13.0 활짝
+  return 1 - sm(T_REV, T_REV + 0.42, t);                  // 16.6 반전: 한 번에 스르륵
+}
+function floorAt(t) { return t < T_F2 ? 1 : t < T_F3 ? 2 : 3; }
+function set(t) {
+  // 엘리베이터 안
+  D(m.box, M4.chain(M4.T(0, -0.05, (CAR_BACK + FRONT_Z) / 2), M4.S(CAR_X * 2, 0.1, FRONT_Z - CAR_BACK)), '#ffffff', { tex: TX.floorIn, tr: [4, 2], spec: 0.3 });
+  D(m.box, M4.chain(M4.T(0, CAR_H / 2, CAR_BACK - 0.05), M4.S(CAR_X * 2, CAR_H, 0.1)), '#ffffff', { tex: TX.wallIn, tr: [5, 1], spec: 0.5 });
+  for (const s of [-1, 1]) D(m.box, M4.chain(M4.T(s * (CAR_X + 0.05), CAR_H / 2, (CAR_BACK + FRONT_Z) / 2), M4.S(0.1, CAR_H, FRONT_Z - CAR_BACK)), '#ffffff', { tex: TX.wallIn, tr: [3, 1], spec: 0.5 });
+  D(m.box, M4.chain(M4.T(0, CAR_H + 0.05, (CAR_BACK + FRONT_Z) / 2), M4.S(CAR_X * 2, 0.1, FRONT_Z - CAR_BACK)), '#f4f4f0', { spec: 0.1 });
+  boxW([0, CAR_H - 0.01, -1.0], [3.2, 0.02, 1.6], '#fffbe8', { em: 0.9, spec: 0 }); // 천장 조명
+  // 손잡이 레일(뒤·옆)
+  boxW([0, 0.95, CAR_BACK + 0.07], [CAR_X * 2 - 0.4, 0.06, 0.06], '#aab2be', { spec: 0.8 });
+  // 앞벽(문 양옆 + 위), 로비까지 이어짐
+  const fz = FRONT_Z;
+  const cut = t >= T_END; // 엔딩: 카메라가 앞벽 너머(앞벽·문 생략)
+  if (!cut) {
+  boxW([-(DOOR_HW + 1.0), 1.7, fz], [2.0, 3.4, WALL_T], '#ffffff', { tex: TX.wallOut, tr: [8, 2], spec: 0.05 });
+  boxW([(DOOR_HW + 1.0), 1.7, fz], [2.0, 3.4, WALL_T], '#ffffff', { tex: TX.wallOut, tr: [6, 2], spec: 0.05 });
+  boxW([0, 2.95, fz], [DOOR_HW * 2, 0.9, WALL_T], '#ffffff', { tex: TX.wallOut, tr: [2, 1], spec: 0.05 });
+  // 안쪽 면을 금속으로 덮음
+  boxW([-(DOOR_HW + (CAR_X - DOOR_HW) / 2), CAR_H / 2, fz - WALL_T / 2 - 0.005], [CAR_X - DOOR_HW, CAR_H, 0.01], '#ffffff', { tex: TX.wallIn, spec: 0.5 });
+  boxW([(DOOR_HW + (CAR_X - DOOR_HW) / 2), CAR_H / 2, fz - WALL_T / 2 - 0.005], [CAR_X - DOOR_HW, CAR_H, 0.01], '#ffffff', { tex: TX.wallIn, spec: 0.5 });
+  boxW([0, (CAR_H + 2.5) / 2, fz - WALL_T / 2 - 0.005], [DOOR_HW * 2, CAR_H - 2.5, 0.01], '#d9dee6', { spec: 0.5 });
+  // 문틀(로비 쪽)
+  for (const s of [-1, 1]) boxW([s * (DOOR_HW + 0.08), 1.25, fz + WALL_T / 2 + 0.02], [0.16, 2.5, 0.05], '#9aa2ae', { spec: 0.7 });
+  boxW([0, 2.55, fz + WALL_T / 2 + 0.02], [DOOR_HW * 2 + 0.32, 0.12, 0.05], '#9aa2ae', { spec: 0.7 });
+  // 문 두 짝
+  const op = doorOpenAt(t);
+  for (const s of [-1, 1]) {
+    const cx = s * (DOOR_HW / 2 + op * DOOR_HW);
+    boxW([cx, 1.25, fz], [DOOR_HW, 2.5, 0.07], '#c6ccd5', { spec: 0.85 });
+    boxW([cx, 1.25, fz - 0.04], [DOOR_HW - 0.1, 2.4, 0.01], '#d6dbe2', { spec: 0.9 });
+  }
+  // 문턱
+  boxW([0, 0.005, fz], [DOOR_HW * 2, 0.02, WALL_T + 0.1], '#8c939e', { spec: 0.8 });
+  // 안쪽 층 표시창(위)
+  boxW([DISP[0], DISP[1], DISP[2] + 0.01], [0.62, 0.42, 0.03], '#3a3f4a', { spec: 0.5 });
+  D(m.quad, M4.chain(M4.T(DISP[0], DISP[1], DISP[2] - 0.008), M4.RY(Math.PI), M4.S(0.5, 0.34, 1)), '#ffffff', { tex: TX.dig[floorAt(t)], em: 1, spec: 0 });
+  // 로비 쪽 층 표시창
+  boxW([0, 2.82, fz + WALL_T / 2 + 0.02], [0.5, 0.34, 0.03], '#3a3f4a', { spec: 0.5 });
+  D(m.quad, M4.chain(M4.T(0, 2.82, fz + WALL_T / 2 + 0.04), M4.S(0.4, 0.27, 1)), '#ffffff', { tex: TX.dig[1], em: 1, spec: 0 });
+  // 안쪽 버튼 패널
+  D(m.quad, M4.chain(M4.T(PANEL[0], PANEL[1] + 0.05, PANEL[2]), M4.RY(Math.PI), M4.S(0.34, 0.68, 1)), '#ffffff', { tex: TX.panel, spec: 0.6 });
+  const pr = pressState(t);
+  // 열림(위) / 닫힘(아래) 버튼: 볼록한 원판 + 화살표 모양(작은 상자)
+  btn(BTN_OPEN, pr.open, true);
+  btn(BTN_CLOSE, pr.close, false);
+  // 로비
+  }
+  // 로비 → 정면으로 길게 뻗은 복도(z+), 양옆 현관문
+  const LX = 3.6, LZ = 16;
+  D(m.box, M4.chain(M4.T(0, -0.051, fz + LZ / 2), M4.S(LX * 2, 0.1, LZ)), '#ffffff', { tex: TX.floorOut, tr: [3, 7], spec: 0.2 });
+  for (const s of [-1, 1]) boxW([s * (LX + 0.1), 1.7, fz + LZ / 2], [0.2, 3.4, LZ], '#ffffff', { tex: TX.wallOut, tr: [8, 2], spec: 0.05 });
+  boxW([0, 1.7, fz + LZ], [LX * 2, 3.4, 0.2], '#ffffff', { tex: TX.wallOut, tr: [3, 2], spec: 0.05 });
+  boxW([0, 1.6, fz + LZ - 0.12], [1.6, 1.2, 0.04], '#bfe6ff', { em: 0.6, spec: 0.5 }); // 끝 창
+  for (const z of [4.5, 9.5, 14]) for (const s of [-1, 1]) { boxW([s * (LX - 0.03), 1.15, fz + z + (s > 0 ? 1.2 : 0)], [0.06, 2.3, 1.2], '#7d5c46', { spec: 0.3 }); sph([s * (LX - 0.08), 1.1, fz + z + (s > 0 ? 1.2 : 0) + 0.42], 0.06, '#d8c27a', { spec: 0.9 }); }
+  D(m.cyl, M4.chain(M4.T(-3.0, 0.3, fz + 1.0), M4.S(0.5, 0.6, 0.5)), '#e98b5a', { spec: 0.3 });
+  sph([-3.0, 0.95, fz + 1.0], 0.45, '#58b368'); sph([-2.9, 1.3, fz + 0.95], 0.3, '#4ea65e');
+  boxW([0, 3.45, fz + LZ / 2], [LX * 2, 0.1, LZ], '#fbf8f1', { spec: 0.05 });
+  for (const z of [2.5, 7, 11.5]) boxW([0, 3.39, fz + z], [1.0, 0.02, 1.4], '#fffbe8', { em: 0.9, spec: 0 });
+}
+function btn(p, lit, isOpen) {
+  const B = M4.chain(M4.T(p[0], p[1], p[2] + (lit > 0.5 ? 0.008 : 0)), M4.RY(Math.PI));
+  D(m.cyl, M4.chain(B, M4.RX(Math.PI / 2), M4.S(0.11, 0.025, 0.11)), lit > 0.5 ? '#ffd27a' : '#eef1f5', { spec: 0.8, em: lit > 0.5 ? 0.7 : 0 });
+  if (lit > 0.5) sph([p[0], p[1], p[2] - 0.03], 0.09, '#ffb648', { alpha: 0.25, em: 1, spec: 0 });
+  // 화살표 ◀▶(열림) / ▶◀(닫힘): 작은 삼각기둥 두 개
+  for (const s of [-1, 1]) {
+    const dir = isOpen ? s : -s; // 열림: 바깥을 가리킴
+    D(m.prism, M4.chain(B, M4.T(0.026 * s, 0, 0.016), M4.RZ(-dir * Math.PI / 2), M4.S(0.032, 0.032, 0.02)), '#3a404c', { spec: 0.3 });
+  }
+}
+// 버튼 눌림(불 켜짐) 상태
+function pressState(t) {
+  const st = { open: 0, close: 0 };
+  if (t < 0.8) st.close = (Math.sin(t * 2 * Math.PI * 3.2) > 0.2) ? 1 : 0;
+  else if (t >= T_B0 && t < T_RW1) st.close = 1;
+  else if (t >= T_P2 && t < T_RW2) st.close = 1;
+  if (t >= T_OPENP && t < 13.2) st.open = 1;
+  return st;
+}
+
+// ---------------- 사람 ----------------
+// hands: [{p, n, f, out, point(0..1)}] 로컬 / legs: {L:{knee,foot}, R:{...}} 또는 {knee,foot}
+function person(B, o, hands, legs, who) {
+  o = Object.assign({ noLegs: true, noPocket: true }, o || {});
+  o.noArms = true;
+  const Hd = drawCharacter(E, B, o);
+  const sc = Math.hypot(B[0], B[1], B[2]);
+  const Bb = M4.mul(B, M4.RY(o.bodyYaw || 0));
+  for (const s of [-1, 1]) {
+    const lg = legs[s < 0 ? 'L' : 'R'] || legs;
+    const hip = [0.13 * s, 0.5, 0], kn = [0.14 * s, lg.knee[1], lg.knee[2]], ft = [0.14 * s, lg.foot[1], lg.foot[2]];
+    limbL(Bb, hip, kn, 0.17, o.pants); limbL(Bb, kn, ft, 0.16, o.pants);
+    D(m.sphere, M4.chain(Bb, M4.T(kn[0], kn[1], kn[2]), M4.S(0.17)), o.pants, { spec: 0.4 });
+    D(m.sphere, M4.chain(Bb, M4.T(ft[0], ft[1] - 0.02, ft[2] + 0.06), M4.S(0.2, 0.12, 0.3)), '#3a3a44', { spec: 0.4 });
+  }
+  const HBs = [];
+  for (let i = 0; i < 2; i++) {
+    const s = i ? 1 : -1, h = hands[i]; if (!h) continue;
+    const sh = [0.3 * s, 1.02, 0];
+    const L = v3.len(v3.sub(h.p, sh)), seg = Math.max(0.36, L / 2 + 0.01);
+    const out = v3.norm(h.out || [0.6 * s, -0.4, -0.3]);
+    const b = Math.sqrt(Math.max(0, seg * seg - (L / 2) * (L / 2)));
+    const el = v3.add(v3.lerp(sh, h.p, 0.5), v3.mul(out, b));
+    const sl = o.sleeve || o.shirt;
+    limbL(Bb, sh, el, 0.14, sl); limbL(Bb, el, h.p, 0.14, sl);
+    D(m.sphere, M4.chain(Bb, M4.T(el[0], el[1], el[2]), M4.S(0.145)), sl, { spec: 0.4 });
+    D(m.sphere, M4.chain(Bb, M4.T(h.p[0], h.p[1], h.p[2]), M4.S(0.15)), sl, { spec: 0.4 });
+    const hd = v3.norm(v3.sub(h.p, el)); const hp = v3.add(h.p, v3.mul(hd, 0.1));
+    const HB = M4.chain(Bb, basis(hp, h.n || [0, 1, 0], h.f || hd, 1));
+    if (h.point) {
+      // 검지 하나만 편 손: 둥근 주먹(손가락 접힘) + 엄지 쪽 가장자리에서 곧게 뻗은 검지 하나 + 주먹 위에 붙인 엄지
+      D(m.sphere, M4.mul(HB, M4.S(0.2, 0.17, 0.21)), SKIN, { spec: 0.3 });
+      const ix = 0.055 * s * (h.mirror || 1);
+      D(m.sphere, M4.chain(HB, M4.T(ix, 0.035, 0.15), M4.S(0.055, 0.055, 0.2)), SKIN, { spec: 0.3 });
+      sph(W(HB, [ix, 0.035, 0.25]), 0.03, '#f6d9c8', { spec: 0.3 });
+      D(m.sphere, M4.chain(HB, M4.T(0.07 * s * (h.mirror || 1), 0.06, 0.02), M4.S(0.05, 0.045, 0.1)), SKIN, { spec: 0.3 });
+      HBs.push(W(HB, [ix, 0.035, 0.27]));
+    } else {
+      // 편 손: 납작한 손바닥 + 붙인 네 손가락(같은 길이) + 옆 엄지
+      D(m.sphere, M4.mul(HB, M4.S(0.22, 0.07, 0.26)), SKIN, { spec: 0.3 });
+      for (const fx of [-0.075, -0.025, 0.025, 0.075]) D(m.sphere, M4.chain(HB, M4.T(fx, 0, 0.13), M4.S(0.052, 0.052, 0.13)), SKIN, { spec: 0.3 });
+      const th = (h.thumb || 1) * s;
+      D(m.sphere, M4.chain(HB, M4.T(0.13 * th, 0.0, 0.02), M4.RY(0.6 * th), M4.S(0.056, 0.052, 0.12)), SKIN, { spec: 0.3 });
+      HBs.push(W(HB, [0, 0, 0]));
+    }
+    if (h.hold) h.hold(HB);
+  }
+  if (o.helmet) {
+    D(m.hemi, M4.chain(Hd, M4.T(0, 0.03, -0.01), M4.RX(-0.15), M4.S(1.0, 1.02, 1.0)), o.helmet, { spec: 0.9 });
+    D(m.box, M4.chain(Hd, M4.T(0, 0.04, 0.0), M4.RX(-0.15), M4.S(0.12, 0.47, 0.98)), '#ffffff', { spec: 0.6 });
+  }
+  if (o.tie) { D(m.box, M4.chain(Bb, M4.T(0, 0.98, 0.28), M4.RX(-0.25), M4.S(0.09, 0.3, 0.03)), o.tie, { spec: 0.4 }); D(m.box, M4.chain(Bb, M4.T(0, 1.06, 0.255), M4.RX(-0.3), M4.S(0.26, 0.1, 0.03)), '#ffffff', { spec: 0.3 }); }
+  if (o.sweat > 0.01) D(m.sphere, M4.chain(Hd, M4.T(0.36, 0.08 - 0.06 * o.sweat, 0.22), M4.S(0.06, 0.09, 0.05)), '#8fd8ff', { em: 0.4, spec: 1, alpha: 0.9 });
+  ACT.heads.push({ who, p: W(Hd, [0, 0, 0]), r: 0.44 * sc, main: who === 'owner' });
+  return { Hd, HBs };
+}
+const STAND = { knee: [0, 0.27, 0.02], foot: [0, 0.04, 0.0] };
+function walkLegs(ph, amp) {
+  const f = (s) => { const a = Math.sin(ph + (s > 0 ? Math.PI : 0)); return { knee: [0, 0.27 + 0.05 * Math.max(0, a) * amp, 0.04 + 0.16 * a * amp], foot: [0, 0.04 + 0.12 * Math.max(0, a) * amp, 0.0 + 0.3 * a * amp] }; };
+  return { L: f(-1), R: f(1) };
+}
+const SIDE = (s) => ({ p: [0.42 * s, 0.52, 0.06], n: [s, 0, 0.15], f: [0, -1, 0.12], out: [0.6 * s, 0.1, -0.5] });
+const FRONT = (s) => ({ p: [0.12 * s, 0.6, 0.42], n: [-s, 0.3, 0.2], f: [-0.5 * s, -0.5, 0.6], out: [0.8 * s, -0.4, -0.2] }); // 두 손 몸 앞에 모음
+const lerpH = (a, b, u) => u <= 0 ? a : u >= 1 ? b : { p: v3.lerp(a.p, b.p, u), n: v3.norm(v3.lerp(a.n, b.n, u)), f: v3.norm(v3.lerp(a.f, b.f, u)), out: v3.lerp(a.out, b.out, u), point: u > 0.5 ? b.point : a.point, hold: a.hold || b.hold };
+const OSC = 0.78;   // 인물 크기
+const OWN_P = [1.5, 0, -0.08], OWN_IN = [1.725, 0, -2.3];
+const OWN = { shirt: '#8fd0f5', hood: true, pants: '#26262e' };
+function ownerHandTo(pos, yaw, target, extra) { // 월드 target → 로컬 손 위치(검지 끝이 닿게 조금 앞)
+  const B = M4.chain(M4.T(pos[0], pos[1], pos[2]), M4.RY(yaw), M4.S(OSC));
+  const lp = toLocal(B, target);
+  const fw = v3.norm(toLocal(B, v3.add([B[12], B[13], B[14]], [0, 0, 1])).map((v) => v * OSC));
+  return { p: v3.add(lp, extra || [0, 0, -0.36]), n: [0, 1, 0], f: [0, -0.05, 1], out: [0.9, -0.5, -0.2], point: 1 };
+}
+function owner(t) {
+  let pos = OWN_P, yaw = 0.18, legs = STAND;
+  const o = Object.assign({}, OWN, { mouth: 0.1 });
+  const talk = (a, b) => t > a && t < b ? 0.3 + 0.45 * Math.abs(Math.sin(t * 21)) : 0;
+  let hands = [SIDE(-1), SIDE(1)];
+  const toPanel = (btnP, depth) => ownerHandTo(pos, yaw, btnP, [0, 0, -0.33 + (depth || 0)]);
+  if (t < 0.8) { // 콜드 오픈: 검지로 닫힘 연타, 눈 부릅
+    yaw = 0.5;
+    const tap = Math.max(0, Math.sin(t * 2 * Math.PI * 3.2));
+    hands = [SIDE(-1), toPanel(BTN_CLOSE, -0.09 * (1 - tap))];
+    const c = sm(T_CLENCH, T_CLENCH + 0.1, t);
+    Object.assign(o, { surprise: 0.55, browTilt: 0.5, headYaw: 0.25, gazeX: 0.6, gazeY: -0.3, mouth: 0.25 * (1 - c), puff: 0.35 * c });
+  } else if (t < 3.4) {
+    yaw = 0.0;
+    Object.assign(o, { headYaw: -0.35, gazeX: -0.6, gazeY: 0, mouth: 0.1, browTilt: 0.3 });
+    if (t >= T_B0 && t < T_RUN1) {
+      const u = sm(T_B0, T_B0 + 0.15, t);
+      hands = [SIDE(-1), lerpH(SIDE(1), toPanel(BTN_CLOSE), u)];
+      Object.assign(o, { headYaw: 0.15, gazeX: 0.5, gazeY: -0.3, mouth: talk(T_B0, 2.42) || 0.1, browTilt: 0.4, smileEyes: 0 });
+    } else if (t >= T_RUN1) {
+      const u = sm(T_RUN1, T_RUN1 + 0.25, t);
+      hands = [SIDE(-1), lerpH(toPanel(BTN_CLOSE), SIDE(1), u)];
+      Object.assign(o, { headYaw: -0.45, gazeX: -0.8, gazeY: 0, mouth: talk(T_B0, 2.42) || 0.1 });
+    }
+  } else if (t < 5.9) {
+    yaw = -0.1;
+    const press = t < 3.85 ? sm(3.4, 3.5, t) : 1 - sm(3.85, 4.05, t);
+    hands = [SIDE(-1), lerpH(SIDE(1), toPanel(BTN_CLOSE), press)];
+    Object.assign(o, { headYaw: 0.1, gazeX: 0.3, gazeY: -0.2, mouth: 0.1, browTilt: 0.35 });
+    if (t >= T_ARR) Object.assign(o, { headYaw: -0.45, gazeX: -0.7, gazeY: 0, surprise: 0.6, mouth: 0.35, browTilt: 0 });
+    if (t >= T_NOD) { const nd = Math.sin(clamp((t - T_NOD) / 0.45, 0, 1) * Math.PI); Object.assign(o, { headPitch: 0.3 * nd, surprise: 0.2, mouth: 0.12, grin: 0.4, smileEyes: 0 }); }
+  } else if (t < 8.9) {
+    yaw = -0.25;
+    Object.assign(o, { headYaw: -0.25, gazeX: -0.4, gazeY: 0, mouth: 0.2, browTilt: 0 });
+    if (t >= T_SWEAT) Object.assign(o, { surprise: 1, mouth: 0.55, sweat: sm(T_SWEAT, T_SWEAT + 0.6, t) });
+    if (t >= T_REACH) { const u = sm(T_REACH, T_REACH + 0.5, t); Object.assign(o, { headPitch: 0.28 * u, gazeY: -0.6, surprise: 0.4, mouth: 0.12, sweat: 1 }); hands = [SIDE(-1), lerpH(SIDE(1), toPanel(BTN_CLOSE, -0.2), u)]; }
+  } else if (t < 12.2) { // 검지가 닫힘 위에서 떨림
+    yaw = 0.0;
+    const tr = Math.sin(t * 37) * 0.012;
+    let hv = toPanel(BTN_CLOSE, -0.2); hv.p = v3.add(hv.p, [tr, tr * 0.6, 0]);
+    hands = [SIDE(-1), hv];
+    Object.assign(o, { headYaw: 0.6, headPitch: 0.12, gazeX: 0.5, gazeY: -0.5, mouth: 0.1, browTilt: 0.15, frown: 0.35, sweat: 1 });
+    if (t >= T_SQ) Object.assign(o, { gazeX: -0.7, gazeY: -0.1, headYaw: 0.2 });
+    if (t >= T_B2) Object.assign(o, { mouth: talk(T_B2, 11.83) || 0.1, gazeX: 0.3, gazeY: -0.4, headYaw: 0.6, frown: 0.6 });
+    if (t >= T_DROP) { const u = sm(T_DROP, T_DROP + 0.35, t); hands = [SIDE(-1), lerpH(hv, SIDE(1), u)]; Object.assign(o, { headPitch: 0.12 + 0.2 * u, frown: 0.8, mouth: 0.12, gazeY: -0.6 }); }
+  } else if (t < 15.0) { // 열림 누름 → 벽 쪽으로
+    yaw = 0.1;
+    const pr = t < 12.75 ? sm(12.22, T_OPENP, t) : 1 - sm(12.75, 12.95, t);
+    hands = [SIDE(-1), lerpH(SIDE(1), toPanel(BTN_OPEN), pr)];
+    Object.assign(o, { headYaw: 0.1, gazeX: 0.3, gazeY: -0.2, mouth: 0.1, frown: 0.4 });
+    const mv = sm(12.95, 13.45, t);
+    if (mv > 0) {
+      pos = v3.lerp(OWN_P, OWN_IN, mv); yaw = lerpAng(0.1, Math.PI + 0.4, mv < 0.9 ? mv / 0.9 : 1); if (mv >= 1) yaw = 0;
+      if (mv > 0 && mv < 1) { legs = walkLegs((t - 12.95) * 16, 0.8); yaw = mv < 0.5 ? lerpAng(0.1, Math.PI * 0.85, mv * 2) : lerpAng(Math.PI * 0.85, 0, (mv - 0.5) * 2); }
+      hands = [SIDE(-1), SIDE(1)];
+      Object.assign(o, { headYaw: 0, gazeX: 0, gazeY: 0, frown: 0.2 });
+    }
+    if (t >= 13.45) { const u = sm(13.45, 13.8, t); hands = [lerpH(SIDE(-1), FRONT(-1), u), lerpH(SIDE(1), FRONT(1), u)]; Object.assign(o, { headYaw: -0.15, gazeX: -0.5, frown: 0, mouth: 0.1 }); }
+  } else if (t < T_REV) { // 손 근질
+    pos = OWN_IN; yaw = 0;
+    const up = sm(T_ITCH, T_ITCH + 0.6, t) * (1 - sm(T_DOWN, T_DOWN + 0.35, t));
+    const ITCH = { p: [0.42, 0.98, 0.44], n: [0, 1, 0], f: [0.25, 0.05, 1], out: [0.9, -0.5, -0.1], point: 1 };
+    hands = [FRONT(-1), lerpH(FRONT(1), ITCH, up)];
+    Object.assign(o, { headYaw: 0.25, gazeX: 0.7, gazeY: -0.1, mouth: 0.1, browTilt: 0.2 });
+    if (t >= T_LOOK) Object.assign(o, { headYaw: -0.15, gazeX: -0.8, surprise: 0.3, mouth: 0.3 });
+    if (t >= T_DOWN) Object.assign(o, { headYaw: 0, gazeX: 0, gazeY: 0, surprise: 0, mouth: 0.08, puff: 0.3 });
+  } else if (t < T_END) {
+    pos = OWN_IN; yaw = 0; hands = [FRONT(-1), FRONT(1)];
+    Object.assign(o, { headYaw: 0, gazeX: 0, gazeY: 0.2, surprise: 0.7 * sm(T_REV + 0.2, T_REV + 0.4, t), mouth: 0.1 + 0.6 * sm(T_REV + 0.2, T_REV + 0.4, t) });
+  } else { // 엔딩: 카메라를 어이없는 눈으로
+    pos = OWN_IN; yaw = -0.35; hands = [FRONT(-1), FRONT(1)];
+    Object.assign(o, { headYaw: -0.1, headPitch: -0.3, gazeY: 0.8, gazeX: -0.2, blink: 0.4, mouth: 0.08, browTilt: -0.1 });
+    if (t >= T_POUT) Object.assign(o, { blink: 0.6, puff: 0.5, mouth: 0.0 });
+    if (t >= T_SIGH) Object.assign(o, { puff: 0, blink: 0.6, mouth: 0.75 });
+  }
+  if (inRew(t)) Object.assign(o, { surprise: 0.3 });
+  const B = M4.chain(M4.T(pos[0], pos[1], pos[2]), M4.RY(yaw), M4.S(OSC));
+  person(B, o, hands, legs, 'owner');
+}
+
+// ---------------- 이웃 3명 ----------------
+const SLOT = [[0.9, 0, 1.75], [-0.35, 0, 1.75], [-1.6, 0, 1.75]];
+const INSIDE = [[0.575, 0, -2.3], [-0.575, 0, -2.3], [-1.725, 0, -2.3]];
+const NB = [
+  { who: 'aunt', o: { shirt: '#f4b6c8', vest: '#8e6bd6', pants: '#4a3d63', hair: 'bob', hairColor: '#3a2b2b' }, prop: 'bag', tIn: T_IN1 },
+  { who: 'rider', o: { shirt: '#ff9a3c', pants: '#2f3440', hair: 'short', helmet: '#ffffff' }, prop: 'box', tIn: T_IN2 },
+  { who: 'worker', o: { shirt: '#7d8594', sleeve: '#6f7786', pants: '#4b515c', hair: 'short', tie: '#3d6fd6' }, prop: 'case', tIn: T_IN3 },
+];
+// 위치(로비 x축 복도에서 달려옴). 반환 {pos, yaw, walk}
+function nbPose(i, t) {
+  const S = SLOT[i], start = (z) => [[-0.9, 0.6, 0][i], 0, z];
+  const run = (a, b, p0, p1) => { const u = clamp((t - a) / (b - a), 0, 1); return { pos: v3.lerp(p0, p1, u), yaw: yawTo(p0, p1), walk: u > 0 && u < 1 ? (t - a) * 18 : null }; };
+  let r = null;
+  if (t >= T_IN1 - 0.01 && t >= NB[i].tIn) { // 탑승
+    const u = clamp((t - NB[i].tIn) / 0.6, 0, 1);
+    const p = v3.lerp(S, INSIDE[i], u);
+    let yaw = u < 1 ? yawTo(S, INSIDE[i]) : 0;
+    if (u > 0.75) yaw = lerpAng(yawTo(S, INSIDE[i]), 0, (u - 0.75) / 0.25);
+    return { pos: p, yaw, walk: u > 0 && u < 1 ? (t - NB[i].tIn) * 16 : null, inside: u >= 1 };
+  }
+  if (i === 0) {
+    if (t < T_RUN1) return null;
+    if (t < 3.4) return run(T_RUN1, T_RW1, [0.35, 0, 6.6], [0.45, 0, 3.4]);
+    if (t < T_LINE) { if (t < T_ARR) { const a = run(3.4, T_ARR, [0.95, 0, 2.55], S); return a; } return { pos: S, yaw: Math.PI, walk: null }; }
+    return { pos: S, yaw: Math.PI, walk: null };
+  }
+  if (i === 1) {
+    if (t < T_RIDER) return null;
+    if (t < T_LINE) return run(T_RIDER, T_RW2, start(15), start(6.5));
+    return { pos: S, yaw: Math.PI, walk: null };
+  }
+  if (t < T_LINE) return null;
+  return { pos: S, yaw: Math.PI, walk: null };
+}
+function neighbor(i, t) {
+  const ps = nbPose(i, t); if (!ps) return;
+  const N = NB[i];
+  const o = Object.assign({}, N.o, { mouth: 0.1 });
+  let legs = ps.walk !== null ? walkLegs(ps.walk, 1) : STAND;
+  const bob = ps.walk !== null ? Math.abs(Math.sin(ps.walk)) * 0.05 : 0;
+  const onwer = OWN_P;
+  // 기본 시선: 주인 쪽
+  const toOwner = (p) => { const own = t < 12.95 ? OWN_P : OWN_IN; return clamp(lerpAng(0, yawTo(p, own) - ps.yaw, 1), -0.7, 0.7); };
+  let hands;
+  const bagHold = (HB) => { D(m.box, M4.chain(HB, M4.T(0, -0.32, 0.05), M4.S(0.42, 0.38, 0.22)), '#f6e7c8', { spec: 0.2 }); D(m.box, M4.chain(HB, M4.T(0, -0.16, 0.05), M4.S(0.44, 0.04, 0.24)), '#e05a5a', { spec: 0.2 }); sph(W(HB, [0.08, -0.08, 0.05]), 0.08, '#6cc26c'); };
+  const caseHold = (HB) => { D(m.box, M4.chain(HB, M4.T(0, -0.3, 0.02), M4.S(0.5, 0.36, 0.14)), '#5a3e2b', { spec: 0.5 }); D(m.box, M4.chain(HB, M4.T(0, -0.1, 0.02), M4.S(0.16, 0.06, 0.05)), '#3a281c', { spec: 0.5 }); };
+  const DOWNH = (s, hold) => ({ p: [0.44 * s, 0.6, 0.12], n: [s, 0, 0], f: [0, -1, 0.05], out: [0.6 * s, 0.1, -0.5], hold });
+  if (N.prop === 'box') {
+    const BX = (s) => ({ p: [0.36 * s, 0.75, 0.5], n: [-s, 0, 0], f: [0, 0.1, 1], out: [0.8 * s, -0.4, -0.3] });
+    hands = [BX(-1), Object.assign(BX(1), { hold: null })];
+  } else if (N.prop === 'bag') {
+    const wave = t >= T_RUN1 && t < 3.4 ? sm(2.6, 2.8, t) : 0;
+    const WAVE = { p: [0.42, 1.55 + 0.05 * Math.sin(t * 20), 0.25], n: [0, 0, 1], f: [0.1, 1, 0], out: [0.9, -0.3, -0.2] };
+    hands = [DOWNH(-1, bagHold), lerpH(SIDE(1), WAVE, wave)];
+    if (ps.inside || (t >= T_LINE && !ps.walk)) hands = [DOWNH(-1, bagHold), FRONT(1)];
+  } else {
+    hands = [SIDE(-1), DOWNH(1, caseHold)];
+  }
+  Object.assign(o, { headYaw: 0, gazeX: 0, gazeY: 0 });
+  if (ps.walk !== null && !(t >= NB[i].tIn)) Object.assign(o, { mouth: 0.5, browTilt: 0.2 });
+  if (i === 0 && t >= 2.8 && t < 3.4) Object.assign(o, { mouth: 0.8, surprise: 0.6 });
+  if (!ps.walk && t < T_IN1) { // 문 앞: 주인을 봄
+    const hy = toOwner(ps.pos); Object.assign(o, { headYaw: hy, gazeX: hy > 0 ? 0.6 : -0.6, mouth: 0.1 });
+    if (i === 0 && t >= T_ARR && t < T_LINE) Object.assign(o, { surprise: 0.5, mouth: 0.3 });
+    if (i === 0 && t >= T_NOD && t < T_LINE) { const nd = Math.sin(clamp((t - T_NOD) / 0.45, 0, 1) * Math.PI); Object.assign(o, { headPitch: 0.3 * nd, surprise: 0, grin: 0.4 }); }
+    if (t >= T_LINE) Object.assign(o, { blink: 0.25, browTilt: 0.15 });
+    if (t >= T_SQ) Object.assign(o, { blink: 0.62, browTilt: 0.35, mouth: 0.05 });
+    if (t >= T_BRIGHT) Object.assign(o, { blink: 0, browTilt: 0, smileEyes: 1, grin: 0.7, mouth: 0.2 });
+  }
+  if (ps.walk !== null && t >= NB[i].tIn) Object.assign(o, { smileEyes: 1, grin: 0.6, mouth: 0.15 });
+  if (ps.inside) {
+    Object.assign(o, { smileEyes: 0, grin: 0, mouth: 0.1, headYaw: 0 });
+    if (t >= T_LOOK && t < T_DOWN) { const hy = clamp(yawTo(ps.pos, OWN_IN), -0.9, 0.9); Object.assign(o, { headYaw: hy * sm(T_LOOK, T_LOOK + 0.2, t), gazeX: 0.8, blink: 0.6, browTilt: 0.35 }); }
+    if (t >= T_REV && t < T_END) Object.assign(o, { surprise: 0.4 * sm(T_REV + 0.2, T_REV + 0.4, t), mouth: 0.1 + 0.3 * sm(T_REV + 0.2, T_REV + 0.4, t) });
+    if (t >= T_END) Object.assign(o, { headYaw: 0.15, headPitch: -0.3, gazeY: 0.8, blink: 0.45, mouth: 0.08, browTilt: -0.05 });
+  }
+  if (inRew(t)) Object.assign(o, { surprise: 0.3 });
+  const B = M4.chain(M4.T(ps.pos[0], ps.pos[1] + bob, ps.pos[2]), M4.RY(ps.yaw), M4.S(OSC));
+  const r = person(B, o, hands, legs, N.who);
+  if (N.prop === 'box') { const c = v3.lerp(r.HBs[0], r.HBs[1], 0.5); D(m.box, M4.chain(M4.T(c[0], c[1] + 0.02, c[2]), M4.RY(ps.yaw), M4.S(0.5, 0.4, 0.42)), '#c99a62', { spec: 0.2 }); D(m.box, M4.chain(M4.T(c[0], c[1] + 0.225, c[2]), M4.RY(ps.yaw), M4.S(0.12, 0.01, 0.43)), '#e8d6a8', { spec: 0.2 }); }
+}
+
+// ---------------- 장면 ----------------
+function scene(t) {
+  set(t);
+  owner(t);
+  for (let i = 0; i < 3; i++) neighbor(i, t);
+}
+
+// ---------------- camera ----------------
+const SHOTS = [
+  { t0: 0, snap: true, target: (t) => ({ pos: [3.25, 0.85, -0.6], look: [1.82, 1.15, 0.1], fov: 76 }) },             // 패널 옆 낮은 앵글: 검지 연타 + 옆얼굴
+  { t0: 0.8, snap: true, target: (t) => ({ pos: [0.5, 1.6, 11.0 - (t - 0.8) * 0.05], look: [0.6, 1.15, 0.0], fov: 44 }) },  // 안: 주인 어깨 너머 + 열린 문 밖 복도
+  { t0: 3.4, snap: true, target: (t) => ({ pos: [-1.2, 1.45, -1.6], look: [1.39, 1.2, 1.03], fov: 84 }) },              // 안 왼쪽 뒤: 문 앞 아주머니와 주인 눈 마주침
+  { t0: 5.9, snap: true, target: (t) => ({ pos: [-0.1, 2.85, -2.9 + (t - 5.9) * 0.03], look: [-0.3, 0.95, 1.74], fov: 72 }) }, // 안에서 문 앞 3명 넓게(주인 작게)
+  { t0: 6.85, snap: true, target: (t) => ({ pos: [-0.35, 1.5, 0.45], look: [1.42, 0.95, -0.04], fov: 52 }) },             // 주인 반응: 식은땀
+  { t0: 8.9, snap: true, target: (t) => ({ pos: [2.75, 1.35, 0.25], look: [1.46, 0.8, -0.07], fov: 72 }) },             // 패널 쪽에서 얼굴: 검지 떨림
+  { t0: 9.9, snap: true, target: (t) => ({ pos: [-0.45, 1.55, -3.3], look: [-0.45, 1.2, 1.75], fov: 74 }) },              // 문 앞 이웃 3명 눈 가늘게
+  { t0: 11.0, snap: true, target: (t) => ({ pos: [2.75, 1.35, 0.25], look: [1.46, 1.2, -0.07], fov: 70 }) },            // 다시 얼굴: 한 번만 더~ → 손 내림
+  { t0: 12.2, snap: true, target: (t) => ({ pos: [0.3, 2.55, -3.2], look: [1.72, 1.0, 1.17], fov: 66 }) },                // 안 정면 약간 위, 문 쪽(열림 누름·이웃 표정)
+  { t0: 13.15, snap: true, target: (t) => ({ pos: [0.0, 2.2, 7.6 - (t - 13.15) * 0.15], look: [-0.35, 1.0, -2.29], fov: 68 }) },  // 문 밖: 이웃 탑승               // 안 정면 약간 위, 문 쪽
+  { t0: 15.0, snap: true, target: (t) => ({ pos: [-0.9, 1.75, 4.0], look: [0.0, 1.1, -2.3], fov: 74 }) },               // 문 밖에서 안: 4명 나란히
+  { t0: 16.6, snap: true, target: (t) => ({ pos: [0.0, 1.5, -1.5], look: [0.0, 2.45, 0.6], fov: 60 }) },               // 문 안쪽 클로즈업 + 층 표시
+  { t0: 18.1, snap: true, target: (t) => ({ pos: [0.0, 2.2, 4.4], look: [0.0, 1.15, -2.3], fov: 74 }) },               // 정면 부감(앞벽 생략)
+];
+const SHAKES = [[T_RUN1, 0.006], [T_ARR, 0.01], [T_LINE, 0.025], [T_SWEAT, 0.01], [T_SQ, 0.008], [T_OPENP, 0.008], [T_REV, 0.02], [T_F3, 0.006], [T_END, 0.012]];
+function shakeAt(t) {
+  let s = 0; for (const [a, amp] of SHAKES) { const d = t - a; if (d >= 0 && d < 0.45) s = Math.max(s, amp * (1 - d / 0.45)); }
+  for (const [a, b] of REWINDS) if (t >= a && t < b) s = Math.max(s, 0.03);
+  return s ? [Math.sin(t * 71) * s, Math.cos(t * 53) * s, 0] : null;
+}
+const ENV = { light: [0.3, 1.0, -0.4], fogNear: 16, fogFar: 40, skyTop: [0.98, 0.96, 0.92], skyBot: [1, 0.97, 0.92], fog: [0.98, 0.96, 0.92], amb: [1.1, 1.08, 1.04], gnd: [0.78, 0.74, 0.7] };
+
+// ---------------- HUD ----------------
+const SUBS = [
+  [0.0, 0.8, '또 연타.'],
+  [3.2, 6.45, '누를수록 이웃만<br>줄줄이 늘어나잖아.'],
+  [7.35, 10.4, '다들 보는데<br>손만 떨리네, 진짜.'],
+  [12.6, 15.4, '열림 눌러놓고<br>손이 다시 근질거리지?'],
+  [18.15, 19.9, '범인은 바로 너.'],
+];
+const BUBS = [[1.5, 3.0, '빨리 닫혀라~'], [11.0, 12.05, '한 번만 더~']];
+function hud(t) {
+  const s = SUBS.find(([a, b]) => t >= a && t < b);
+  $('sub').innerHTML = s ? s[2] : '';
+  $('subRow').style.opacity = s ? 1 : 0;
+  if (s) fitText($('sub'), 29, 340, 20);
+  $('titleRow').style.opacity = (t < 1.4 ? 1 - smooth(1.32, 1.4, t) : 0).toFixed(3);
+  const b = BUBS.find(([a, e]) => t >= a && t < e);
+  if (b) { $('bub').textContent = b[2]; const u = (t - b[0]) / 0.18; $('bubRow').style.opacity = (1 - smooth(b[1] - 0.08, b[1], t)).toFixed(3); $('bub').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u))).toFixed(3)})`; }
+  else $('bubRow').style.opacity = 0;
+  const bd = t >= 1.45 && t < 18.2 ? smooth(1.45, 1.6, t) * (1 - smooth(18.1, 18.2, t)) : 0;
+  $('badgeRow').style.opacity = bd.toFixed(3);
+  if (t >= T_REV && t < 18.1) { const u = (t - T_REV) / 1.5; $('pop').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u * 9))).toFixed(3)})`; $('popRow').style.opacity = u > 0.95 ? (1 - (u - 0.95) / 0.05).toFixed(3) : 1; }
+  else $('popRow').style.opacity = 0;
+  const rw = inRew(t);
+  $('rew').style.opacity = rw ? 0.9 : 0;
+  $('rewIcon').style.opacity = rw ? 1 : 0;
+  $('c').style.filter = rw ? 'saturate(0.35) contrast(1.15) blur(1.2px) hue-rotate(200deg)' : 'none';
+  let fl = 0; for (const [ft, a] of [[0.8, 0.45], [1.0, 0.25], [3.2, 0.3], [3.4, 0.2], [5.6, 0.3], [5.9, 0.25], [8.9, 0.12], [12.2, 0.12], [15.0, 0.12], [16.6, 0.35], [18.1, 0.2]]) { const d = t - ft; if (d >= 0 && d < 0.2) fl = Math.max(fl, a * (1 - d / 0.2)); }
+  $('flash').style.opacity = fl.toFixed(3);
+  const ec = smooth(18.3, 18.5, t);
+  $('endRow').style.opacity = ec.toFixed(3);
+  $('end').style.transform = `scale(${(0.85 + 0.15 * easeOutBack(clamp((t - 18.3) / 0.35, 0, 1))).toFixed(3)})`;
+}
+
+window.DURATION = DURATION; window.SHOT_T0 = SHOTS.map(x => x.t0); window.shotCam = (i, t) => SHOTS[i].target(t);
+window.proj = (p) => { const v = window.__vp; const x = v[0] * p[0] + v[4] * p[1] + v[8] * p[2] + v[12], y = v[1] * p[0] + v[5] * p[1] + v[9] * p[2] + v[13], w = v[3] * p[0] + v[7] * p[1] + v[11] * p[2] + v[15]; return [+((x / w * 0.5 + 0.5) * 540).toFixed(0), +((0.5 - y / w * 0.5) * 960).toFixed(0), w]; };
+window.renderAt = function (t) {
+  window.__t = t;
+  let cam = window.CAM_OVERRIDE || springCamera(SHOTS, t, null);
+  const sk = shakeAt(t);
+  if (!window.CAM_OVERRIDE && sk) cam = Object.assign({}, cam, { pos: cam.pos.map((v, k) => v + sk[k] * 1.5), look: cam.look.map((v, k) => v + sk[k]) });
+  E.begin(cam, ENV);
+  ACT = { heads: [] };
+  scene(t);
+  window.__vp = E.end();
+  const heads = ACT.heads.map((h) => { const c = window.proj(h.p), e = window.proj(v3.add(h.p, [0, h.r, 0])); return { who: h.who, x: c[0], y: c[1], R: Math.round(Math.hypot(e[0] - c[0], e[1] - c[1])), front: c[2] > 0 }; }).filter(h => h.front);
+  window.__act = { heads, h3: ACT.heads.map(h => ({ who: h.who, p: Array.from(h.p), r: h.r })), cam: cam };
+  hud(t);
+  return true;
+};
+window.renderAt(0);
+</script>
+</body></html>

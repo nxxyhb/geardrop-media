@@ -1,0 +1,12 @@
+{
+ "voices": "cartesia sonic-3.5 · 내레이션 Minho 537a82ae speed 1.2 (s1 +atempo 1.3, s5 +atempo 1.1) · 주인 Haeun 4dd4630e speed 1.15",
+ "segments": [
+  {"file": "vo/s1.wav", "speaker": "내레이션", "text": "또 연타.", "start": 0.0, "dur": 0.783},
+  {"file": "vo/b0.wav", "speaker": "주인", "text": "빨리 닫혀라~", "start": 1.5, "dur": 0.916},
+  {"file": "vo/s2a.wav", "speaker": "내레이션", "text": "누를수록 이웃만 줄줄이 늘어나잖아.", "start": 3.2, "dur": 3.080},
+  {"file": "vo/s2b.wav", "speaker": "내레이션", "text": "다들 보는데 손만 떨리네, 진짜.", "start": 7.35, "dur": 2.871},
+  {"file": "vo/b2.wav", "speaker": "주인", "text": "한 번만 더~", "start": 11.0, "dur": 0.831},
+  {"file": "vo/s4.wav", "speaker": "내레이션", "text": "열림 눌러놓고 손이 다시 근질거리지?", "start": 12.6, "dur": 2.610},
+  {"file": "vo/s5.wav", "speaker": "내레이션", "text": "범인은 바로 너.", "start": 18.15, "dur": 1.578}
+ ]
+}
