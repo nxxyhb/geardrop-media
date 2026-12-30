@@ -14,3 +14,4 @@ SUBMIT video #2 manyak/posts/2026-12-30-closebutton/reel.mp4
 APPROVED video #2: [통과] 겹침 5곳 해결, 가운데 정렬·소리·길이 통과 (메모: 0~1.5초·9~10초 자막이 몸통 가장자리에 살짝 얹힘)
 READY manyak/posts/2026-12-30-closebutton/reel.mp4
 SUBMIT post #1 manyak/team/2026-12-30/post.md
+APPROVED post #1: 캡션=승인본, EP14 LOG 연속, 영상 video#2 승인·READY 경로 일치, 12-31(목) 19:00 예약, Metricool 중복 없음 (메모: 게시 뒤 LOG EP14 제목 통일)
