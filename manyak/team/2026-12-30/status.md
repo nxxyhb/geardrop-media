@@ -10,3 +10,4 @@ APPROVED concept #3: S2b 화면 일치, 71자·타이밍·캡션·공유 대상 
 CONCEPT_DONE
 SUBMIT video #1 manyak/posts/2026-12-30-closebutton/reel.mp4
 REJECTED video #1: [겹침] 자막↔인물 발(4.6·13.5초), 말풍선↔층 표시창(2.0초), 제목↔조명(0~1초), 검지↔입(11~12초). 상세 qa 문서 참조
+SUBMIT video #2 manyak/posts/2026-12-30-closebutton/reel.mp4
