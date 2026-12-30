@@ -6,3 +6,4 @@ REJECTED concept #1: [AI티] S2 설명투·S4 미완결 / [타이밍] S1 끝 1.3
 SUBMIT concept #2 manyak/team/2026-12-30/concept.md
 REJECTED concept #2: [AI티] S2b '눈치 없이 계속 눌러대네'가 7.35~10.81 화면(손 떨림·멈춤)과 어긋남
 SUBMIT concept #3 manyak/team/2026-12-30/concept.md
+APPROVED concept #3: S2b 화면 일치, 71자·타이밍·캡션·공유 대상 통과 (메모: TTS 폴백 시 70자 하한 보충)
