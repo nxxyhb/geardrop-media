@@ -8,3 +8,4 @@ REJECTED concept #2: [AI티] S2b '눈치 없이 계속 눌러대네'가 7.35~10.
 SUBMIT concept #3 manyak/team/2026-12-30/concept.md
 APPROVED concept #3: S2b 화면 일치, 71자·타이밍·캡션·공유 대상 통과 (메모: TTS 폴백 시 70자 하한 보충)
 CONCEPT_DONE
+SUBMIT video #1 manyak/posts/2026-12-30-closebutton/reel.mp4
