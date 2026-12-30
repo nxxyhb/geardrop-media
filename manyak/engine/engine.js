@@ -259,6 +259,7 @@
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
       gl.useProgram(MP.p);
       const proj = M4.persp(cam.fov * Math.PI / 180, W / H, cam.near || 0.05, cam.far || 3000);
+      if (cam.shiftY) proj[9] += cam.shiftY * proj[11]; // lens shift (NDC, +: image up) — 원근 안 바꾸고 화면만 위아래로
       const view = M4.lookAt(cam.pos, cam.look, cam.up || [0, 1, 0]);
       const vp = M4.mul(proj, view);
       const U = MP.u;

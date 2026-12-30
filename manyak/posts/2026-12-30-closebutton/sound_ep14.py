@@ -1,3 +1,4 @@
+import os
 # EP14 sound (닫힘 버튼 되감기): numpy pizzicato BGM + SFX + narration mix
 import numpy as np, subprocess, sys, json
 from scipy.io import wavfile
@@ -133,7 +134,7 @@ _s = sfx; sfx = hero
 for k, mn in enumerate([79, 84, 88]): tone(13.0 + k * 0.06, NOTE(mn), 0.4, 0.1, 0.18)   # 이웃 표정 환해짐
 sfx = _s
 for a in (13.2, 13.7, 14.2): steps(a, a + 0.6, 5.0, 0.06)                 # 탑승
-sweep(15.0, 400, 900, 0.5, 0.05)                                          # 손 근질
+sweep(14.6, 400, 900, 0.5, 0.05)                                          # 손 근질 (video #2: 14.6로 당김)
 pop(15.7, 0.1, 1800)                                                      # 이웃 시선
 sweep(16.1, 700, 400, 0.3, 0.05)                                          # 손 내림
 _s = sfx; sfx = hero; door(16.6, 17.02, 0.8); boom(17.02, 0.6, 140, 0.3, 0.8); sweep(16.62, 1200, 500, 0.4, 0.12); sfx = _s   # 16.6 문 스르륵 닫힘
@@ -149,7 +150,8 @@ for a, b in [(0.8, 1.0), (3.2, 3.4), (5.6, 5.9)]: gate(bgm, a, b, 0.04)
 SEG = json.loads(sys.argv[1])
 vo = np.zeros(N, np.float32); duck = np.ones(N, np.float32)
 for p, st in SEG:
-    a = load(p) * 0.92; add(vo, a, st)
+    g = 1.5 if os.path.basename(p) in ('s1.wav', 's5.wav') else 1.0   # video #2: s1·s5 +3.5dB(믹스 정규화 뒤 실측 약 +2~3dB)
+    a = load(p) * 0.92 * g; add(vo, a, st)
     i0 = int((st - 0.08) * SR); i1 = int((st + len(a) / SR + 0.1) * SR)
     duck[max(0, i0):i1] = 0.3
 k = int(SR * 0.06); duck = np.convolve(duck, np.ones(k) / k, mode='same').astype(np.float32)
@@ -161,7 +163,8 @@ re = np.zeros(N, np.float32); i0 = int(18.7 * SR); re[i0:] = np.minimum(1, np.ar
 room *= re * 0.05
 for k, mn in enumerate([72, 76, 79]): add(bgm, pluck(NOTE(mn), 0.9, 0.07, 0.35), 19.35 + k * 0.12)
 mix = vo * 1.0 + bgm * 0.75 + sfx * 0.7 + hero * 0.75 + room
-mix /= np.abs(mix).max() / 0.89
-fo = int(SR * 0.3); mix[-fo:] *= np.linspace(1, 0, fo) ** 1.5
+mix /= np.percentile(np.abs(mix), 99.97) / 0.8   # video #2: 드문 피크(19.57 s5+한숨)만 소프트 리미트
+mix = 0.89 * np.tanh(mix / 0.89)
+fo = int(SR * 0.2); mix[-fo:] *= np.linspace(1, 0, fo) ** 1.5   # video #2: 19.7초부터 0.2초 페이드
 wavfile.write(sys.argv[2], SR, (mix * 32767).astype(np.int16))
 print('ok', len(mix) / SR)

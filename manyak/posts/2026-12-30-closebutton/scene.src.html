@@ -5,7 +5,7 @@
 <style>
   /* concept 1080 좌표 → CSS(÷2): 제목 y250~400 → 125~200 · 말풍선·팝 y450~560 → 225~280 · 엔딩 430~570 → 215~ · 자막 640 */
   #titleRow{top:126px;}
-  #title{font-size:30px;line-height:1.22;}
+  #title{font-size:30px;line-height:1.22;background:rgba(22,22,32,.62);padding:7px 16px 9px;border-radius:16px;}
   #bubRow{top:226px;}
   #bub{position:relative;display:inline-block;font-size:28px;line-height:1.2;color:#1d1d26;background:#fff;border:3px solid #1d1d26;border-radius:22px;padding:6px 20px 9px;white-space:nowrap;transform-origin:center bottom;box-shadow:0 5px 12px rgba(0,0,0,.28);}
   #bub:after{content:'';position:absolute;left:50%;bottom:-15px;margin-left:-11px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:15px solid #1d1d26;}
@@ -54,7 +54,7 @@ const sm = (a, b, t) => smooth(a, b, t);
 // ---------------- 타임라인 (concept #3) ----------------
 const T_CLENCH = 0.3, T_B0 = 1.5, T_RUN1 = 2.1, T_HALF = 2.8, T_RW1 = 3.2, T_P2 = 3.4, T_ARR = 4.1, T_RIDER = 4.5, T_NOD = 4.9, T_RW2 = 5.6,
   T_LINE = 5.9, T_SWEAT = 6.9, T_REACH = 7.9, T_HOVER = 8.9, T_SQ = 9.9, T_B2 = 11.0, T_DROP = 11.7, T_OPENP = 12.4, T_BRIGHT = 13.0,
-  T_IN1 = 13.2, T_IN2 = 13.7, T_IN3 = 14.2, T_ITCH = 15.0, T_LOOK = 15.7, T_DOWN = 16.1, T_REV = 16.6, T_F2 = 17.1, T_F3 = 17.6, T_END = 18.1, T_POUT = 18.7, T_SIGH = 19.3;
+  T_IN1 = 13.2, T_IN2 = 13.7, T_IN3 = 14.2, T_ITCH = 14.6, T_LOOK = 15.7, T_DOWN = 16.1, T_REV = 16.6, T_F2 = 17.1, T_F3 = 17.6, T_END = 18.1, T_POUT = 18.7, T_SIGH = 19.3;
 const REWINDS = [[0.8, 1.0], [T_RW1, 3.4], [T_RW2, 5.9]];
 
 // ---------------- textures ----------------
@@ -298,7 +298,7 @@ function owner(t) {
     if (t >= T_SQ) Object.assign(o, { gazeX: -0.7, gazeY: -0.1, headYaw: 0.2 });
     if (t >= T_B2) Object.assign(o, { mouth: talk(T_B2, 11.83) || 0.1, gazeX: 0.3, gazeY: -0.4, headYaw: 0.6, frown: 0.6 });
     if (t >= T_DROP) { const u = sm(T_DROP, T_DROP + 0.35, t); hands = [SIDE(-1), lerpH(hv, SIDE(1), u)]; Object.assign(o, { headPitch: 0.12 + 0.2 * u, frown: 0.8, mouth: 0.12, gazeY: -0.6 }); }
-  } else if (t < 15.0) { // 열림 누름 → 벽 쪽으로
+  } else if (t < T_ITCH) { // 열림 누름 → 벽 쪽으로
     yaw = 0.1;
     const pr = t < 12.75 ? sm(12.22, T_OPENP, t) : 1 - sm(12.75, 12.95, t);
     hands = [SIDE(-1), lerpH(SIDE(1), toPanel(BTN_OPEN), pr)];
@@ -426,15 +426,15 @@ function scene(t) {
 const SHOTS = [
   { t0: 0, snap: true, target: (t) => ({ pos: [3.25, 0.85, -0.6], look: [1.82, 1.15, 0.1], fov: 76 }) },             // 패널 옆 낮은 앵글: 검지 연타 + 옆얼굴
   { t0: 0.8, snap: true, target: (t) => ({ pos: [0.5, 1.6, 11.0 - (t - 0.8) * 0.05], look: [0.6, 1.15, 0.0], fov: 44 }) },  // 안: 주인 어깨 너머 + 열린 문 밖 복도
-  { t0: 3.4, snap: true, target: (t) => ({ pos: [-1.2, 1.45, -1.6], look: [1.39, 1.2, 1.03], fov: 84 }) },              // 안 왼쪽 뒤: 문 앞 아주머니와 주인 눈 마주침
-  { t0: 5.9, snap: true, target: (t) => ({ pos: [-0.1, 2.85, -2.9 + (t - 5.9) * 0.03], look: [-0.3, 0.95, 1.74], fov: 72 }) }, // 안에서 문 앞 3명 넓게(주인 작게)
-  { t0: 6.85, snap: true, target: (t) => ({ pos: [-0.35, 1.5, 0.45], look: [1.42, 0.95, -0.04], fov: 52 }) },             // 주인 반응: 식은땀
-  { t0: 8.9, snap: true, target: (t) => ({ pos: [2.75, 1.35, 0.25], look: [1.46, 0.8, -0.07], fov: 72 }) },             // 패널 쪽에서 얼굴: 검지 떨림
+  { t0: 3.4, snap: true, target: (t) => ({ pos: [-1.2, 1.45, -1.6], look: [1.39, 1.2, 1.03], fov: 84, shiftY: 0.17 }) },              // 안 왼쪽 뒤: 문 앞 아주머니와 주인 눈 마주침
+  { t0: 5.9, snap: true, target: (t) => ({ pos: [-0.1, 2.85, -2.9 + (t - 5.9) * 0.03], look: [-0.3, 0.95, 1.74], fov: 72, shiftY: 0.04 }) }, // 안에서 문 앞 3명 넓게(주인 작게)
+  { t0: 6.85, snap: true, target: (t) => ({ pos: [-0.35, 1.5, 0.45], look: [1.42, 0.95, -0.04], fov: 52, shiftY: -0.1 }) },             // 주인 반응: 식은땀
+  { t0: 8.9, snap: true, target: (t) => ({ pos: [2.75, 1.62, 0.25], look: [1.46, 0.95, -0.07], fov: 72, shiftY: 0.15 }) },             // 패널 쪽에서 얼굴: 검지 떨림
   { t0: 9.9, snap: true, target: (t) => ({ pos: [-0.45, 1.55, -3.3], look: [-0.45, 1.2, 1.75], fov: 74 }) },              // 문 앞 이웃 3명 눈 가늘게
-  { t0: 11.0, snap: true, target: (t) => ({ pos: [2.75, 1.35, 0.25], look: [1.46, 1.2, -0.07], fov: 70 }) },            // 다시 얼굴: 한 번만 더~ → 손 내림
-  { t0: 12.2, snap: true, target: (t) => ({ pos: [0.3, 2.55, -3.2], look: [1.72, 1.0, 1.17], fov: 66 }) },                // 안 정면 약간 위, 문 쪽(열림 누름·이웃 표정)
-  { t0: 13.15, snap: true, target: (t) => ({ pos: [0.0, 2.2, 7.6 - (t - 13.15) * 0.15], look: [-0.35, 1.0, -2.29], fov: 68 }) },  // 문 밖: 이웃 탑승               // 안 정면 약간 위, 문 쪽
-  { t0: 15.0, snap: true, target: (t) => ({ pos: [-0.9, 1.75, 4.0], look: [0.0, 1.1, -2.3], fov: 74 }) },               // 문 밖에서 안: 4명 나란히
+  { t0: 11.0, snap: true, target: (t) => ({ pos: [2.75, 1.62, 0.25], look: [1.46, 1.1, -0.07], fov: 69 }) },            // 다시 얼굴: 한 번만 더~ → 손 내림
+  { t0: 12.2, snap: true, target: (t) => ({ pos: [0.3, 2.55, -3.2], look: [1.72, 1.0, 1.17], fov: 66, shiftY: 0.28 }) },                // 안 정면 약간 위, 문 쪽(열림 누름·이웃 표정)
+  { t0: 13.15, snap: true, target: (t) => ({ pos: [0.0, 2.2, 7.6 - (t - 13.15) * 0.15], look: [-0.35, 1.0, -2.29], fov: 68, shiftY: 0.12 }) },  // 문 밖: 이웃 탑승               // 안 정면 약간 위, 문 쪽
+  { t0: 15.0, snap: true, target: (t) => ({ pos: [-0.9, 1.75, 4.0], look: [0.0, 1.1, -2.3], fov: 74, shiftY: 0.06 }) },               // 문 밖에서 안: 4명 나란히
   { t0: 16.6, snap: true, target: (t) => ({ pos: [0.0, 1.5, -1.5], look: [0.0, 2.45, 0.6], fov: 60 }) },               // 문 안쪽 클로즈업 + 층 표시
   { t0: 18.1, snap: true, target: (t) => ({ pos: [0.0, 2.2, 4.4], look: [0.0, 1.15, -2.3], fov: 74 }) },               // 정면 부감(앞벽 생략)
 ];
@@ -449,12 +449,12 @@ const ENV = { light: [0.3, 1.0, -0.4], fogNear: 16, fogFar: 40, skyTop: [0.98, 0
 // ---------------- HUD ----------------
 const SUBS = [
   [0.0, 0.8, '또 연타.'],
-  [3.2, 6.45, '누를수록 이웃만<br>줄줄이 늘어나잖아.'],
+  [3.4, 6.45, '누를수록 이웃만<br>줄줄이 늘어나잖아.'],
   [7.35, 10.4, '다들 보는데<br>손만 떨리네, 진짜.'],
   [12.6, 15.4, '열림 눌러놓고<br>손이 다시 근질거리지?'],
   [18.15, 19.9, '범인은 바로 너.'],
 ];
-const BUBS = [[1.5, 3.0, '빨리 닫혀라~'], [11.0, 12.05, '한 번만 더~']];
+const BUBS = [[1.5, 3.0, '빨리 닫혀라~', 160], [11.0, 12.05, '한 번만 더~', 226]];
 function hud(t) {
   const s = SUBS.find(([a, b]) => t >= a && t < b);
   $('sub').innerHTML = s ? s[2] : '';
@@ -462,7 +462,7 @@ function hud(t) {
   if (s) fitText($('sub'), 29, 340, 20);
   $('titleRow').style.opacity = (t < 1.4 ? 1 - smooth(1.32, 1.4, t) : 0).toFixed(3);
   const b = BUBS.find(([a, e]) => t >= a && t < e);
-  if (b) { $('bub').textContent = b[2]; const u = (t - b[0]) / 0.18; $('bubRow').style.opacity = (1 - smooth(b[1] - 0.08, b[1], t)).toFixed(3); $('bub').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u))).toFixed(3)})`; }
+  if (b) { $('bub').textContent = b[2]; $('bubRow').style.top = b[3] + 'px'; const u = (t - b[0]) / 0.18; $('bubRow').style.opacity = (1 - smooth(b[1] - 0.08, b[1], t)).toFixed(3); $('bub').style.transform = `scale(${Math.max(0.01, easeOutBack(Math.min(1, u))).toFixed(3)})`; }
   else $('bubRow').style.opacity = 0;
   const bd = t >= 1.45 && t < 18.2 ? smooth(1.45, 1.6, t) * (1 - smooth(18.1, 18.2, t)) : 0;
   $('badgeRow').style.opacity = bd.toFixed(3);
