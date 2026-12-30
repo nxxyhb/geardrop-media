@@ -4,3 +4,5 @@ BRIEF_DONE
 SUBMIT concept #1 manyak/team/2026-12-30/concept.md
 REJECTED concept #1: [AI티] S2 설명투·S4 미완결 / [타이밍] S1 끝 1.32초 / [캡션] 줄거리 2줄째 결과 암시
 SUBMIT concept #2 manyak/team/2026-12-30/concept.md
+REJECTED concept #2: [AI티] S2b '눈치 없이 계속 눌러대네'가 7.35~10.81 화면(손 떨림·멈춤)과 어긋남
+SUBMIT concept #3 manyak/team/2026-12-30/concept.md
